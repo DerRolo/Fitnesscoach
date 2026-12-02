@@ -40,15 +40,20 @@ android {
 
     // Leere Umgebungsvariablen (Workflow ohne Keystore-Secret) zählen als "nicht gesetzt".
     val releaseKeystore = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    // Feste Zugangsdaten: Geheim ist allein die Schlüsseldatei (Secret KEYSTORE_B64).
+    // Optional per Umgebungsvariable überschreibbar.
+    fun envOr(name: String, default: String) = System.getenv(name)?.takeIf { it.isNotBlank() } ?: default
+    val ksPassword = envOr("KEYSTORE_PASSWORD", "fitnesscoach-release")
+    val ksAlias = envOr("KEY_ALIAS", "fitnesscoach")
 
     signingConfigs {
         create("release") {
             val ks = releaseKeystore
             if (ks != null) {
                 storeFile = file(ks)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
+                storePassword = ksPassword
+                keyAlias = ksAlias
+                keyPassword = ksPassword
             }
         }
     }

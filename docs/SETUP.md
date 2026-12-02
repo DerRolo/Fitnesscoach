@@ -8,18 +8,14 @@ Einmalige Einrichtung, danach läuft alles über GitHub.
    - Am einfachsten: GitHub Desktop oder `git push`. Beim Hochladen über die Weboberfläche werden versteckte Ordner wie `.github` leicht vergessen.
 
 ## 2. Signatur-Schlüssel (einmalig, nie wieder ändern)
-1. Repo → **Settings → Secrets and variables → Actions → New repository secret**, drei Secrets anlegen:
-   - `KEYSTORE_PASSWORD` – ein langes Passwort (mind. 12 Zeichen)
-   - `KEY_PASSWORD` – **dasselbe** Passwort wie `KEYSTORE_PASSWORD`
-   - `KEY_ALIAS` – z. B. `fitnesscoach`
-2. Repo → **Actions → „Keystore erstellen“ → Run workflow**.
-3. Nach dem Lauf unten im Lauf das Artefakt **keystore-b64** herunterladen, ZIP öffnen, Inhalt von `keystore.b64.txt` komplett kopieren.
-4. Neues Secret `KEYSTORE_B64` mit diesem Inhalt anlegen.
-5. Das Artefakt im Lauf löschen (Mülleimer-Symbol). Die Textdatei am besten zusätzlich sicher aufbewahren (Passwort-Manager) – ohne diesen Schlüssel lassen sich spätere Updates nicht über die alte App installieren.
+Es gibt genau **ein** Secret: `KEYSTORE_B64` (die Schlüsseldatei als Text). Passwort und Alias sind fest im Build hinterlegt.
+1. Text der Schlüsseldatei besorgen – entweder die mitgelieferte `keystore.b64.txt` oder: Repo → **Actions → „Keystore erstellen“ → Run workflow**, danach Artefakt **keystore-b64** herunterladen und entpacken.
+2. Repo → **Settings → Secrets and variables → Actions → New repository secret**: Name `KEYSTORE_B64`, Wert = kompletter Inhalt von `keystore.b64.txt`.
+3. Die Textdatei sicher aufbewahren (z. B. Passwortmanager) und sonst löschen; ein Artefakt im Lauf ebenfalls löschen. Ohne genau diesen Schlüssel lassen sich spätere Updates nicht über die installierte App einspielen.
 
 ## 3. Erster Build
 - Repo → **Actions → „Build & Release“ → Run workflow** (oder einfach etwas auf `main` pushen).
-- Ist der Build grün, gibt es unter **Releases** die Version **1.0** mit `fitnesscoach-1.0.apk`.
+- Ist der Build grün, gibt es unter **Releases** die Version **1.6** mit `fitnesscoach-1.6.apk`.
 - Ist der Build rot: Log öffnen, den roten Schritt aufklappen und den Text an Claude schicken.
 
 ## 4. Installieren
