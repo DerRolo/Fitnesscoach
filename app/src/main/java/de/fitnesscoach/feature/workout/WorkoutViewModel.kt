@@ -1,0 +1,66 @@
+package de.fitnesscoach.feature.workout
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.fitnesscoach.AppContainer
+import de.fitnesscoach.core.settings.Feature
+import de.fitnesscoach.data.TrainingRepository
+import de.fitnesscoach.data.db.SessionEntity
+import de.fitnesscoach.data.db.SessionExerciseEntity
+import de.fitnesscoach.data.db.SetEntity
+import de.fitnesscoach.data.exercisedb.Exercise
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class SeUi(val se: SessionExerciseEntity, val exercise: Exercise?, val sets: List<SetEntity>) {
+    val work get() = sets.filter { !it.isWarmup }
+    val doneCount get() = work.count { it.done }
+    val done get() = work.isNotEmpty() && work.all { it.done }
+}
+
+data class WorkoutState(val loaded: Boolean = false, val session: SessionEntity? = null, val items: List<SeUi> = emptyList()) {
+    val setsDone get() = items.sumOf { it.doneCount }
+    val setsTotal get() = items.sumOf { it.work.size }
+    val allDone get() = items.isNotEmpty() && items.all { it.done }
+}
+
+class WorkoutViewModel(private val c: AppContainer, val sessionId: String) : ViewModel() {
+    private val repo = c.repo
+
+    val state: StateFlow<WorkoutState> = combine(
+        repo.dao.session(sessionId), repo.dao.sessionExercises(sessionId), repo.dao.setsForSession(sessionId), c.catalog.all,
+    ) { s, ses, sets, _ ->
+        WorkoutState(true, s, ses.map { se -> SeUi(se, c.catalog.get(se.exerciseId), sets.filter { it.sessionExerciseId == se.id }.sortedBy { it.idx }) })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WorkoutState())
+
+    fun reorder(ids: List<String>) = viewModelScope.launch { repo.reorderSessionExercises(ids) }
+    suspend fun remove(seId: String): TrainingRepository.RemovedSessionExercise? = repo.removeSessionExercise(seId)
+    fun restore(r: TrainingRepository.RemovedSessionExercise) = viewModelScope.launch { repo.restoreSessionExercise(r) }
+
+    fun addSet(seId: String) = viewModelScope.launch { repo.addSet(seId) }
+    fun removeLastSet(seId: String) = viewModelScope.launch { repo.removeLastSet(seId) }
+    fun removeSet(setId: String) = viewModelScope.launch { repo.removeSet(setId) }
+    fun addWarmup(seId: String) = viewModelScope.launch { repo.addWarmupSet(seId) }
+    fun reps(setId: String, v: Int) = viewModelScope.launch { repo.updateSetReps(setId, v) }
+    fun weight(setId: String, raw: Double, unit: String) = viewModelScope.launch { repo.updateSetWeight(setId, raw, unit) }
+    fun rir(setId: String, v: Int?) = viewModelScope.launch { repo.updateSetRir(setId, v) }
+    fun unit(seId: String, unit: String) = viewModelScope.launch { repo.setExerciseUnit(seId, unit) }
+    fun rest(seId: String, sec: Int) = viewModelScope.launch { repo.setExerciseRest(seId, sec) }
+    fun repRange(seId: String, min: Int, max: Int) = viewModelScope.launch { repo.setExerciseRepRange(seId, min, max) }
+
+    /** Satz abhaken → Pausentimer starten (falls aktiviert). */
+    fun toggleDone(set: SetEntity, onDone: () -> Unit = {}) = viewModelScope.launch {
+        val rest = repo.setDone(set.id, !set.done)
+        if (rest != null) {
+            if (c.settings.current().on(Feature.AUTO_REST) && rest > 0) c.restTimer.start(rest)
+            onDone()
+        }
+    }
+
+    suspend fun pause() { repo.pause(sessionId); c.restTimer.skip() }
+    suspend fun finish() { repo.finish(sessionId); c.restTimer.skip() }
+    suspend fun discard() { repo.discard(sessionId); c.restTimer.skip() }
+}

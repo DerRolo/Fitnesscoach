@@ -1,0 +1,118 @@
+package de.fitnesscoach.feature.update
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import de.fitnesscoach.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+
+@Serializable
+private data class ReleaseAsset(val name: String, val browser_download_url: String, val size: Long = 0)
+
+@Serializable
+private data class Release(val tag_name: String, val name: String? = null, val body: String? = null, val assets: List<ReleaseAsset> = emptyList())
+
+data class UpdateInfo(val version: String, val notes: String, val apkUrl: String, val size: Long)
+
+/**
+ * Update-Check gegen die Releases des öffentlichen App-Repos (vom Build gesetzt: BuildConfig.UPDATE_REPO).
+ */
+class UpdateManager(private val context: Context, private val http: OkHttpClient) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val enabled: Boolean get() = BuildConfig.UPDATE_REPO.isNotBlank()
+
+    suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
+        if (!enabled) return@withContext null
+        runCatching {
+            val req = Request.Builder()
+                .url("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
+                .header("Accept", "application/vnd.github+json").build()
+            http.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val rel = json.decodeFromString<Release>(r.body?.string().orEmpty())
+                val v = rel.tag_name.removePrefix("v")
+                val apk = rel.assets.firstOrNull { it.name.endsWith(".apk") } ?: return@use null
+                if (isNewer(v, BuildConfig.VERSION_NAME)) UpdateInfo(v, rel.body.orEmpty(), apk.browser_download_url, apk.size) else null
+            }
+        }.getOrNull()
+    }
+
+    suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val target = File(context.cacheDir, "update.apk")
+            http.newCall(Request.Builder().url(info.apkUrl).build()).execute().use { r ->
+                if (!r.isSuccessful) return@withContext null
+                val body = r.body ?: return@withContext null
+                val total = body.contentLength().takeIf { it > 0 } ?: info.size
+                body.byteStream().use { input ->
+                    target.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        var read: Int
+                        var sum = 0L
+                        while (input.read(buf).also { read = it } >= 0) {
+                            out.write(buf, 0, read)
+                            sum += read
+                            if (total > 0) onProgress(sum.toFloat() / total)
+                        }
+                    }
+                }
+            }
+            target
+        }.getOrNull()
+    }
+
+    fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    fun openInstallPermissionSettings() {
+        context.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    /** Installation per PackageInstaller – so wenig Klicks wie Android erlaubt. */
+    fun install(apk: File) {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val sessionId = installer.createSession(params)
+        installer.openSession(sessionId).use { session ->
+            session.openWrite("fitnesscoach.apk", 0, apk.length()).use { out ->
+                apk.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            val intent = Intent(context, InstallResultReceiver::class.java)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+            val pending = PendingIntent.getBroadcast(context, sessionId, intent, flags)
+            session.commit(pending.intentSender)
+        }
+    }
+
+    companion object {
+        fun isNewer(remote: String, local: String): Boolean {
+            fun parts(v: String) = v.split('.').map { it.trim().toIntOrNull() ?: 0 }
+            val r = parts(remote)
+            val l = parts(local)
+            for (i in 0 until maxOf(r.size, l.size)) {
+                val a = r.getOrElse(i) { 0 }
+                val b = l.getOrElse(i) { 0 }
+                if (a != b) return a > b
+            }
+            return false
+        }
+    }
+}
