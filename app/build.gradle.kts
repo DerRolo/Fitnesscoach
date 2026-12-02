@@ -38,9 +38,12 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 
+    // Leere Umgebungsvariablen (Workflow ohne Keystore-Secret) zählen als "nicht gesetzt".
+    val releaseKeystore = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+
     signingConfigs {
         create("release") {
-            val ks = System.getenv("KEYSTORE_FILE")
+            val ks = releaseKeystore
             if (ks != null) {
                 storeFile = file(ks)
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
@@ -53,7 +56,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (System.getenv("KEYSTORE_FILE") != null)
+            signingConfig = if (releaseKeystore != null)
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
