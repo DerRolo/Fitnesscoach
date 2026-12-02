@@ -33,9 +33,16 @@ Einmalige Einrichtung, danach läuft alles über GitHub.
    - Permissions → Repository permissions → **Contents: Read and write**
    - Ablaufdatum nach Wunsch (bei Ablauf neuen Token in der App eintragen)
 3. In der App: Ersteinrichtung bzw. **Optionen → GitHub-Datenbank** → `besitzer/repo` und Token eintragen → „Verbindung testen“.
-   - In Version 1.0 wird nur die Verbindung gespeichert und geprüft; die Synchronisierung kommt mit 1.1.
+   - Danach synchronisiert die App automatisch: nach jeder Änderung (sobald Internet da ist), beim Start und alle 6 Stunden. Status: Punkt oben rechts im Start-Reiter (grün = aktuell, gelb = ausstehend, grau = nur lokal).
+   - „Optionen → Jetzt synchronisieren“ stößt den Abgleich sofort an; „Nur über WLAN“ ist einstellbar.
+   - Ein Training = eine Datei unter `sessions/JJJJ/`; ein Sync = ein Commit. Die App löscht im Repo nie Dateien.
+   - Neues Handy: App installieren, bei der Einrichtung dasselbe Repo + Token eintragen → alle Daten kommen zurück.
+
+## 6. Lokale Sicherungen
+- Automatisch nach jedem beendeten Training und einmal täglich; die letzten **5** bleiben erhalten.
+- **Optionen → Sicherungen**: Jetzt sichern, Wiederherstellen (der aktuelle Stand wird vorher selbst gesichert), Exportieren als Datei, Importieren.
 
 ## Neue Version veröffentlichen
-1. `version.properties` erhöhen (1.0 → 1.1 … 1.9 → 2.0).
-2. In `CHANGELOG.md` einen Abschnitt `## [1.1] – JJJJ-MM-TT` ergänzen.
+1. `version.properties` erhöhen (aktuell 1.6 → 1.7 … 1.9 → 2.0).
+2. In `CHANGELOG.md` einen Abschnitt `## [1.7] – JJJJ-MM-TT` ergänzen.
 3. Push auf `main` → Release wird automatisch gebaut → die App zeigt das Update an.

@@ -1,7 +1,7 @@
 # SPEC.md – Fitnesscoach
 
 Fachliche Spezifikation. Regeln zur Umsetzung: `AI_RULES.md`.
-Status-Markierung: **[FEST]** = entschieden · **[VORSCHLAG]** = Default, kann geändert werden · **[OFFEN]** = muss vor Umsetzung geklärt werden.
+Status-Markierung: **[FEST]** = entschieden · **[VORSCHLAG]** = Default, kann geändert werden · **[OFFEN]** = muss vor Umsetzung geklärt werden (aktuell keine).
 
 ---
 
@@ -357,21 +357,23 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 
 ## 13. Sync, Datenformat, Backup
 
-### 13.1 Struktur im privaten Repo
+### 13.1 Struktur im privaten Repo **[FEST, umgesetzt]**
 ```
-/meta.json                       Schema-Version, App-Version des letzten Schreibers
-/settings.json
-/studios/<uuid>.json
-/plans/<uuid>.json               inkl. Plan-Übungs-Einstellungen + Plan-Notizen
-/exercises_custom/<uuid>.json
-/notes/<studioUuid>.json         Studio-Notizen je Übung
-/device_levels/<studioUuid>.json Gerätestufen
-/sessions/<JJJJ>/<JJJJ-MM-TT>_<uuid>.json   ein Training = eine Datei
-/bodyweight/<JJJJ>.json
+/meta.json                                   Schema-Version, App-Version
+/studios/<id>.json                           Studio inkl. Ausrüstung und Gewichtsschritten
+/plans/<id>.json                             Plan + Plan-Übungen (inkl. Notiz, Aufwärmen, Hinweis)
+/cycles/<id>.json                            Trainingswochen
+/sessions/<JJJJ>/<JJJJ-MM-TT>_<id>.json      ein Training = eine Datei (laufende Trainings nicht)
+/custom_exercises/<id>.json                  eigene Übungen (Foto bleibt lokal)
+/notes/<studioId>.json                       Notizen je Übung und Studio
+/device_levels/<studioId>.json               Gerätestufen
+/bodyweight/<id>.json                        Körpergewicht
+/favorites.json                              Favoriten
 ```
-- Jede Datei: `id`, `createdAt`, `updatedAt`, `revision`, `deleted`.
-- Sync: lokale Änderungen als ein Commit über die Git-Data-API hochladen; beim Start Remote-Stand lesen; gleiche ID → höhere `revision`/neueres `updatedAt` gewinnt (nur ein Gerät, Konflikte praktisch ausgeschlossen).
-- Laufendes Training wird erst beim Beenden/Pausieren hochgeladen (lokal sofort gespeichert).
+- Ein Sync = ein Commit über die Git-Data-API. Änderungen werden per Git-Blob-SHA erkannt (lokaler Stand in `sync_state.json`).
+- Konflikte: nur eine Seite geändert → diese gewinnt; beide geändert → neueres `updatedAt` gewinnt, Listen (Notizen, Stufen, Favoriten) werden vereinigt.
+- Remote wird nie still gelöscht. Sync läuft automatisch nach Änderungen (bei Internet bzw. nur WLAN, einstellbar) und alle 6 h.
+- Laufendes Training wird erst beim Pausieren/Beenden hochgeladen (lokal sofort gespeichert).
 
 ### 13.2 Lokale Backups
 - Vollständiger Export (alle Daten als JSON, ohne Übungsbilder) als ZIP in App-Speicher.
@@ -388,26 +390,18 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 
 ---
 
-## 15. Themes & Hintergründe
+## 15. Themes & Hintergründe **[FEST, umgesetzt]**
 - Hell / Dunkel / System.
-- Fitness-Hintergründe (dezent abgedunkelt hinter Start-Reiter und Zusammenfassung): Bilder nur aus Quellen mit freier Lizenz (z. B. Unsplash-/Pexels-Lizenz), Quelle + Lizenz in `docs/CREDITS.md`. **[OFFEN]**: Auswahl der Bilder (Vorschläge zur Freigabe vorlegen).
+- Fitness-Hintergründe: eigene, in der App gezeichnete Motive (Puls, Stahl, Sonnenaufgang, Wald) – dezent hinter dem Start-Reiter und der Zusammenfassung. Keine Fremdbilder, daher keine Lizenzfragen. Auswahl in Optionen, „Kein“ möglich.
 
 ---
 
-## 16. Etappenplan [VORSCHLAG]
+## 16. Etappenplan **[erledigt]**
 
-| Version | Inhalt |
-|---|---|
-| **1.0** | Projektgerüst, Design-System inkl. Muskelkarte, Navigation, Ersteinrichtung, Übungs-DB DE/EN (komplett übersetzt) + Bilder laden, Studios, Pläne, aktives Training mit Satz-Tabelle, Pausentimer + Benachrichtigung, Pausieren/Beenden, Zusammenfassung, lokale Speicherung, DE/EN, Themes Hell/Dunkel/System, **GitHub-Actions-Build + Update-Check/Installation** |
-| 1.1 | GitHub-Sync + Sync-Indikator, lokale Backups |
-| 1.2 | Fortschritt: Plots, Rekorde, Historie (bearbeiten), Streak, Körpergewicht |
-| 1.3 | Progression & Gewichtsvorschläge, RIR, lbs-Anzeige, Gerätestufen, Notizen |
-| 1.4 | Studio/Plan kopieren & verschieben, Aufwärmsätze, eigene Übungen mit Foto |
-| 1.5 | Wiedereinstieg, Vorschlagskarten, Erinnerungen per Benachrichtigung |
-| 1.6 | Plan-Generator, gelernte Dauer-Schätzung |
-| 1.7 | Hintergrund-Themes, Feinschliff, deutsche Anleitungstexte |
+Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version):
+Grundgerüst, Ersteinrichtung, Studios/Pläne/Training, Pausentimer, Update-Pop-up · GitHub-Sync + lokale Backups · Fortschritt, Rekorde, Historie, Körpergewicht · Progression, RIR, lbs, Gerätestufen, Notizen · Kopieren, Aufwärmsätze, eigene Übungen mit Foto · Wiedereinstieg, Vorschlagskarten, Erinnerungen · Plan-Generator, gelernte Dauer · Hintergründe, deutsche Anleitungen für alle Übungen.
 
-Update-Mechanismus kommt bewusst in 1.0, damit alle weiteren Versionen schon per Pop-up kommen.
+Weitere Versionen (1.7 …) nur nach neuen Wünschen.
 
 ---
 
@@ -417,4 +411,4 @@ Update-Mechanismus kommt bewusst in 1.0, damit alle weiteren Versionen schon per
 - PC-Version: **nicht geplant**.
 
 ## 18. Offene Punkte
-1. Hintergrundbilder: Auswahl.
+Keine.

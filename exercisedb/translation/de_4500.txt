@@ -1,0 +1,309 @@
+4500|Der ganze Oberkörper (ab der Taille) bleibt ruhig.
+4501|Drücke die Beine ausatmend langsam gegen die Polster auseinander.
+4502|Spüre eine Sekunde die Spannung und führe die Beine einatmend zurück.
+4503|Hinweis: Halte den Oberkörper ruhig, um Verletzungen zu vermeiden.
+4504|Setz dich an die Adduktorenmaschine und wähle ein angenehmes Gewicht.
+4505|Liegen die Beine richtig an den Polstern, greife die Griffe auf beiden Seiten.
+4506|Drücke die Beine ausatmend langsam gegen die Polster zusammen.
+4507|Hinweis: Halte den Oberkörper ruhig und vermeide schnelle, ruckartige Bewegungen, um Verletzungen zu vermeiden.
+4508|Greife den Reifen unten am Profil und stell die Füße etwas zurück.
+4509|Die Brust drückt gegen den Reifen.
+4510|Strecke Hüfte, Knie und Sprunggelenke und drücke den Reifen nach vorn-oben.
+4511|Bei etwa 45 Grad machst du einen Schritt nach vorn und stößt ein Knie gegen den Reifen.
+4512|Greife dabei weiter oben um und drücke den Reifen so kräftig wie möglich nach vorn, bis er umkippt.
+4513|Wiederhole nach Bedarf.
+4514|Leg dich mit dem Rücken flach auf Boden oder Matte.
+4515|Die Arme liegen seitlich, die Handflächen nach unten.
+4516|Die Beine liegen aneinander.
+4517|Hebe die Beine langsam, bis sie fast senkrecht sind, die Knie leicht gebeugt.
+4518|Die Füße sind parallel zum Boden.
+4519|Strecke die Arme in etwa 45 Grad zum Boden aus.
+4520|Unterer Rücken bleibt am Boden – hebe den Oberkörper langsam und versuche, mit den Händen die Zehen zu berühren.
+4521|Atme dabei aus.
+4522|Senke Oberkörper und Arme einatmend langsam zurück.
+4523|Die Arme bleiben gestreckt und zeigen zu den Zehen.
+4524|Steh aufrecht und halte einen Gymnastikball mit beiden Händen.
+4525|Strecke die Arme, sodass der Ball gerade vor dir ist.
+4526|Drehe den Oberkörper zu einer Seite, der Blick folgt dem Ball.
+4527|Drehe dich dann zur anderen Seite.
+4528|Laufen oder Wandern im Gelände bringt Kreislauf und Herz sofort in Schwung.
+4529|Trage gutes Schuhwerk.
+4530|Bergauf arbeiten vor allem Waden und Gesäß, bergab fangen Knie, Gelenke und Sprunggelenke den Großteil der Stöße ab.
+4531|Mache bergab kleinere Schritte, halte die Knie gebeugt, um Stöße abzufedern, und werde langsamer, um nicht zu stürzen.
+4532|Eine Person mit etwa 68 kg verbrennt in 30 Minuten bergauf Gehen über 200 kcal, im Flachen etwa 175 kcal.
+4533|Beim Traillauf verbrennt sie in 30 Minuten deutlich über 500 kcal.
+4534|Belade eine Trap-Bar (auch Hex-Bar) am Boden mit passendem Gewicht.
+4535|Stell dich in die Mitte und greife beide Griffe.
+4536|Senke die Hüfte, Blick nach vorn, Brust oben.
+4537|Drücke über die Fersen und strecke Hüfte und Knie.
+4538|Mache nie einen Rundrücken.
+4539|Senke das Gewicht am Ende kontrolliert zurück auf den Boden.
+4540|Halte in jeder Hand eine Kurzhantel, die Handflächen zum Körper.
+4541|Rücken gerade, Knie leicht gebeugt – beuge dich in der Hüfte vor.
+4542|Der Oberkörper ist fast parallel zum Boden.
+4543|Kopf oben.
+4544|Die Oberarme sind nah am Oberkörper und parallel zum Boden.
+4545|Die Unterarme zeigen mit den Gewichten nach unten.
+4546|Unterarm und Oberarm bilden 90 Grad.
+4547|Oberarme ruhig – hebe die Gewichte ausatmend mit dem Trizeps, bis die Arme gestreckt sind.
+4548|Konzentriere dich darauf, den Unterarm zu bewegen.
+4549|Halte oben kurz und senke die Hanteln einatmend langsam zurück.
+4550|Führe den rechten Arm vor dem Körper über die linke Schulter und halte den Ellbogen mit der linken Hand, bis du eine Dehnung im Trizeps spürst.
+4551|Wiederhole mit dem anderen Arm.
+4552|Befestige ein Seil am unteren Kabelzug.
+4553|Wähle das Gewicht, greife das Seil mit beiden Händen und dreh dich vom Kabel weg.
+4554|Die Hände sind hinter dem Kopf, die Ellbogen zeigen gerade nach oben.
+4555|Die Ellbogen sind zu Beginn gebeugt; für mehr Stabilität stellst du die Füße versetzt und lehnst dich leicht vom Gerät weg.
+4556|Strecke die Ellbogen, die Oberarme bleiben in Position, und bring die Hände über den Kopf.
+4557|Spanne oben den Trizeps an und senke das Gewicht langsam zurück.
+4558|Befestige eine gerade oder gewinkelte Stange am oberen Kabelzug und greife sie schulterbreit im Obergriff (Handflächen nach unten).
+4559|Steh aufrecht, ganz leicht vorgeneigt; die Oberarme sind nah am Körper und senkrecht.
+4560|Die Unterarme zeigen mit der Stange nach oben zum Kabelzug.
+4561|Drücke die Stange mit dem Trizeps nach unten, bis sie die Oberschenkel berührt und die Arme gestreckt und senkrecht sind.
+4562|Die Oberarme bleiben immer ruhig am Oberkörper, nur die Unterarme bewegen sich.
+4563|Halte unten eine Sekunde und führe die Stange langsam zurück.
+4564|Befestige ein Seil am oberen Kabelzug und greife es im Neutralgriff (Handflächen zueinander).
+4565|Die Unterarme zeigen nach oben zum Kabelzug, die Handflächen zueinander.
+4566|Drücke das Seil mit dem Trizeps nach unten und führe die Enden seitlich an die Oberschenkel.
+4567|Am Ende sind die Arme gestreckt und senkrecht zum Boden.
+4568|Halte unten eine Sekunde und führe das Seil langsam zurück.
+4569|Befestige einen V-Griff am oberen Kabelzug und greife ihn schulterbreit im Obergriff.
+4570|Die Daumen sind höher als die kleinen Finger.
+4571|Halte unten eine Sekunde und führe den V-Griff langsam zurück.
+4572|Greife mit der Hand hinter den Kopf, fasse den Ellbogen und ziehe sanft.
+4573|Kreuze die Beine, indem du einen Knöchel um den anderen legst.
+4574|Hebe die Beine langsam, bis die Oberschenkel senkrecht sind, die Knie leicht gebeugt.
+4575|Hinweis: Knie und Zehen sind parallel zum Boden, nicht die Oberschenkel.
+4576|Nimm die Arme vom Boden und verschränke sie auf der Brust.
+4577|Unterer Rücken bleibt am Boden – hebe den Oberkörper langsam an.
+4578|Senke den Oberkörper einatmend langsam zurück.
+4579|Nimm in jede Hand eine Kurzhantel und lege die Oberarme auf die Scott-Bank oder Schrägbank.
+4580|Beuge die Gewichte ausatmend mit dem Bizeps hoch, bis er voll angespannt ist und die Hanteln auf Schulterhöhe sind.
+4581|Bring die Kettlebells durch Strecken von Beinen und Hüfte zu den Schultern.
+4582|Senke die Kettlebells zurück und wiederhole.
+4583|Schwinge die Kettlebells durch Strecken von Beinen und Hüfte zu den Schultern.
+4584|Geh einige Zentimeter in die Knie und drücke beide Kettlebells mit schneller Gegenbewegung über den Kopf.
+4585|Geh direkt nach dem Anschub wieder in die Knie und unter die Kettlebells.
+4586|Sind die Kettlebells oben fixiert, richte dich auf.
+4587|Drücke die Kettlebells nach oben.
+4588|Wenn die Kettlebells am Kopf vorbei sind, lehne dich hinein, sodass sie hinter dem Kopf stehen.
+4589|Spanne Latissimus, Gesäß und Bauch für mehr Stabilität an.
+4590|Greife beide Kettlebells und ziehe sie zum Bauch, Schulterblätter zusammen, Ellbogen gebeugt.
+4591|Stelle das Kniepolster auf deine Größe ein.
+4592|Greife die Latzugstange mit den Handflächen zum Körper (Untergriff).
+4593|Die Hände sind enger als schulterbreit.
+4594|Ziehe die Stange ausatmend zur oberen Brust, indem du Schultern und Oberarme nach unten und hinten ziehst.
+4595|Tipp: Spanne in der vollen Kontraktion bewusst die Rückenmuskeln an und halte die Ellbogen nah am Körper.
+4596|Der Oberkörper bleibt beim Ziehen ruhig, nur die Arme bewegen sich.
+4597|Halte eine Sekunde und führe die Stange einatmend langsam zurück, bis die Arme gestreckt und der Latissimus gedehnt ist.
+4598|Beuge dich im Sitzen vor und umfasse die Oberschenkel von unten mit beiden Armen.
+4599|Knie zusammen, Beine gestreckt – bring die Brust zu den Knien.
+4600|Du kannst auch den mittleren Rücken dehnen, indem du ihn beim Umarmen von den Knien wegziehst.
+4601|Verschränke die Finger, die Daumen zeigen nach unten, mache die Schultern rund und schiebe die Hände nach vorn.
+4602|Greife eine Langhantel im Obergriff etwas enger als schulterbreit.
+4603|Die Stange liegt auf den Oberschenkeln, die Arme sind gestreckt, die Ellbogen leicht gebeugt.
+4604|Der Rücken ist gerade.
+4605|Hebe die Stange ausatmend mit den seitlichen Schultern, die Ellbogen gehen nach oben und außen.
+4606|Führe die Stange nah am Körper nach oben.
+4607|Hebe weiter, bis sie fast das Kinn berührt.
+4608|Tipp: Die Ellbogen führen die Bewegung und sind immer höher als die Unterarme.
+4609|Oberkörper ruhig, halte oben eine Sekunde.
+4610|Greife eine gerade Stange am unteren Kabelzug im Obergriff (Handflächen zu den Oberschenkeln) etwas enger als schulterbreit.
+4611|Die Stange liegt auf den Oberschenkeln.
+4612|Hebe die Stange ausatmend mit den seitlichen Schultern.
+4613|Die Griffe liegen auf den Oberschenkeln.
+4614|Hebe die Griffe ausatmend mit den seitlichen Schultern.
+4615|Führe die Griffe nah am Körper nach oben.
+4616|Hebe weiter, bis sie fast das Kinn berühren.
+4617|Die Ellbogen sind dabei immer höher als die Unterarme.
+4618|Strecke beide Hände gerade über den Kopf, die Handflächen aneinander.
+4619|Schiebe die Hände langsam nach oben und hinten, der Rücken bleibt gerade.
+4620|Setz dich an einen Latzug mit V-Griff am oberen Kabel.
+4621|Greife den V-Griff mit den Handflächen zueinander (Neutralgriff).
+4622|Brust raus, lehne dich leicht zurück (etwa 30 Grad), damit der Latissimus besser arbeitet.
+4623|Ziehe den Griff mit dem Latissimus nach unten und die Schulterblätter zusammen.
+4624|Ziehe, bis die Brust fast den V-Griff berührt.
+4625|Atme dabei aus.
+4626|Tipp: Der Oberkörper bleibt während der Bewegung ruhig.
+4627|Halte eine Sekunde und führe den Griff einatmend langsam zurück.
+4628|Wiederhole für die vorgegebene Anzahl.
+4629|Hänge die Mitte des V-Griffs mittig über die Klimmzugstange (falls die Station keine Neutralgriffe hat).
+4630|Die Griffe zeigen nach unten, sodass du dich daran hängen kannst.
+4631|Sitzt der V-Griff sicher, greife beide Seiten und hänge dich daran.
+4632|Brust raus, lehne dich leicht zurück, damit der Latissimus besser arbeitet.
+4633|Ziehe dich mit dem Latissimus hoch und neige den Kopf leicht zurück, damit du nicht mit dem Kinn an die Stange stößt.
+4634|Halte oben eine Sekunde und senke dich einatmend langsam zurück.
+4635|Lass die Kurzhantel mit beiden Händen und gestreckten Armen zwischen den Beinen hängen.
+4636|Rücken gerade, Kopf oben.
+4637|Schwinge die Hantel zwischen den Beinen nach hinten, beuge dabei die Hüfte und leicht die Knie.
+4638|Kehre kraftvoll um, strecke Hüfte, Knie und Sprunggelenke, springe hoch und schwinge die Hantel über den Kopf.
+4639|Fange die Landung mit den Beinen ab und zieh die Hantel vor der nächsten Wiederholung zum Körper.
+4640|Laufbänder sind bequem, gut für Herz und Kreislauf und meist gelenkschonender als Gehen draußen.
+4641|Geh zügig bis schnell, nicht gemütlich.
+4642|Gehen ist weniger intensiv und verbraucht weniger Kalorien als manch andere Aktivität, bringt aber trotzdem viel.
+4643|Eine Person mit etwa 68 kg verbrennt in 30 Minuten Gehen bei etwa 6,5 km/h rund 175 kcal, beim Laufen mit doppeltem Tempo etwa 450 kcal.
+4644|Achte beim Gehen auf gute Haltung und halte dich nur wenn nötig fest, etwa beim Absteigen oder Pulsmessen.
+4645|Leg dich bäuchlings auf einen Gymnastikball, der Oberkörper liegt auf und ist parallel zum Boden.
+4646|Die Fußballen drücken in den Boden und halten dich im Gleichgewicht.
+4647|Halte eine Hantelscheibe unter dem Kinn oder hinter dem Nacken.
+4648|Hebe den Oberkörper langsam an, indem du dich in Hüfte und unterem Rücken streckst.
+4649|Halte die Spannung im unteren Rücken eine Sekunde und senke den Oberkörper einatmend zurück.
+4650|Leg dich mit der linken Körperseite (Taille, Hüfte, Schulter) auf einen Gymnastikball.
+4651|Die Füße sind am Boden, die Beine gekreuzt und hängen vom Ball.
+4652|Halte mit der rechten Hand eine Hantelscheibe direkt rechts am Kopf.
+4653|Tipp: Die glatte Seite der Scheibe liegt am Kopf.
+4654|Lege den linken Arm quer über den Oberkörper, die Handfläche auf den seitlichen Bauchmuskeln.
+4655|Linker Unter- und Oberarm bilden einen rechten Winkel.
+4656|Hebe ausatmend die Oberkörperseite durch seitliches Beugen in der Taille an.
+4657|Halte eine Sekunde und senke dich einatmend langsam zurück.
+4658|Wechsle die Seite und wiederhole.
+4659|Stelle eine Bank hinter dich und eine vor dich.
+4660|Die Bänke stehen quer zum Körper; stütze dich mit schulterbreiten Händen nah am Körper an der Kante der hinteren Bank.
+4661|Die Beine liegen gestreckt auf der vorderen Bank.
+4662|Die Beine sind parallel, der Oberkörper senkrecht zum Boden.
+4663|Lass dir von deinem Partner die Kurzhantel auf den Schoß legen.
+4664|Hinweis: Mach diese Übung am besten mit Partner – das Gewicht allein auf den Schoß zu legen ist schwierig und kann zu Verletzungen führen.
+4665|Drücke dich ausatmend mit dem Trizeps zurück in die Ausgangsposition.
+4666|Leg dich flach auf den Rücken, die Füße flach am Boden oder auf einer Bank, die Knie 90 Grad gebeugt.
+4667|Halte ein Gewicht an der Brust oder mit gestreckten Armen über dem Oberkörper.
+4668|Rolle die Schultern ausatmend langsam vom Boden.
+4669|Die Schultern heben etwa 10 cm vom Boden ab, der untere Rücken bleibt liegen.
+4670|Spanne oben den Bauch an und halte kurz.
+4671|Senke dich einatmend langsam zurück.
+4672|Lege eine leicht beladene Langhantel hinten auf die Schultern.
+4673|Alternativ geht auch eine Gewichtsweste, ein Sandsack o. Ä.
+4674|Das Gewicht soll dich nicht deutlich ausbremsen.
+4675|Die Füße stehen etwas breiter als schulterbreit, Kopf und Brust oben.
+4676|Geh mit Gegenbewegung leicht in die Hocke und springe sofort explosiv ab, indem du Hüfte, Knie und Sprunggelenke streckst.
+4677|Halte beim Sprung eine gute Haltung.
+4678|Fange die Landung mit den Beinen ab.
+4679|Befestige ein Gewicht am Dip-Gürtel und lege ihn um die Hüfte.
+4680|Greife die Klimmzugstange mit den Handflächen nach vorn.
+4681|Für mittleren Griff sind die Hände schulterbreit.
+4682|Beide Arme sind gestreckt und halten die Stange im gewählten Griff.
+4683|Lehne den Oberkörper etwa 30 Grad zurück, unterer Rücken leicht im Hohlkreuz, Brust raus.
+4684|Ziehe dich ausatmend hoch, bis der Kopf über den Händen ist.
+4685|Ziehe oben die Schulterblätter bewusst nach hinten unten.
+4686|Halte oben kurz und senke dich einatmend langsam ab, bis die Arme gestreckt und der Latissimus gedehnt ist.
+4687|Steh aufrecht, Füße schulterbreit, Zehen angehoben; halte dich mit einer Hand am Rack fest und halte mit dem anderen Arm eine Scheibe auf der Brust.
+4688|Beuge die Knie und senke den Oberkörper langsam, indem du Becken und Knie nach vorn schiebst.
+4689|Atme beim Absenken ein und stoppe, wenn Ober- und Unterschenkel fast 90 Grad bilden.
+4690|Halte die Dehnung eine Sekunde.
+4691|Komm dann mit der Oberschenkelmuskulatur zurück in die Ausgangsposition.
+4692|Atme beim Hochkommen aus.
+4693|Befestige die Bänder unten an der Negativbank.
+4694|Lege die Griffe innen an die Bank, sodass du im Liegen beide erreichst.
+4695|Fixiere die Beine in der Negativbank.
+4696|Greife mit beiden Händen nach den Bändern.
+4697|Greife die Griffe im Obergriff (Handflächen nach vorn).
+4698|Halte sie am Schlüsselbein und drehe die Handgelenke in den Neutralgriff (Handflächen zum Körper).
+4699|Hinweis: Die Arme bleiben während der Übung ruhig.
+4700|Richte den Oberkörper ausatmend auf, bis er senkrecht zum Boden ist.
+4701|Halte eine Sekunde und senke den Oberkörper einatmend zurück.
+4702|Stelle zwei Flachbänke schulterbreit nebeneinander.
+4703|Stell dich darauf und lege einen Gewichtsgürtel mit angenehmem Gewicht um die Hüfte.
+4704|Die Zehen zeigen nach außen.
+4705|Stehst du aufrecht und das Gewicht hängt zwischen den Beinen, strecke die Arme seitlich aus.
+4706|Beuge die Knie; Haltung gerade, Kopf oben.
+4707|Tipp: Richtig ausgeführt bilden Knievorderseiten und Zehen eine gedachte senkrechte Linie.
+4708|Drücke dich vor allem über die Fußballen zurück nach oben, strecke die Beine und kehre in die Ausgangsposition zurück.
+4709|Atme dabei aus.
+4710|Leg dich auf eine Flachbank, die Füße fest am Boden.
+4711|Greife breit im Obergriff (Handflächen nach vorn), jede Hand etwa 8 cm außerhalb der Schulterbreite, hebe die Stange aus der Ablage und halte sie mit gestreckten Armen über dir.
+4712|Die Stange ist senkrecht über Oberkörper und Boden.
+4713|Leg dich auf eine Negativbank, die Füße vorn sicher fixiert.
+4714|Leg dich auf eine Negativbank, beide Beine sicher fixiert.
+4715|Greife die Langhantel hinter dem Kopf im Obergriff.
+4716|Greife breiter als schulterbreit.
+4717|Hebe die Stange mit den Armen langsam vom Boden.
+4718|Richtig positioniert sind die Arme gestreckt und senkrecht zum Boden.
+4719|Senke die Stange im Halbkreis zurück, als wolltest du sie ablegen, aber stoppe, wenn die Arme parallel zum Boden sind.
+4720|Tipp: Die Arme bleiben immer gestreckt.
+4721|Bewegt wird nur das Schultergelenk.
+4722|Bring die Stange ausatmend zurück in die Ausgangsposition.
+4723|Behalte die Stange immer voll unter Kontrolle.
+4724|Senke die Stange nach dem Satz langsam auf Kopfhöhe und leg sie ab.
+4725|Zum Griff: Für den breiten Griff sind die Hände weiter als schulterbreit auseinander.
+4726|Der Oberkörper bleibt ruhig, nur die Arme bewegen sich.
+4727|Die Unterarme halten nur die Stange – ziehe nicht mit ihnen.
+4728|Halte unten eine Sekunde mit zusammengezogenen Schulterblättern und führe die Stange langsam zurück, bis die Arme gestreckt und der Latissimus gedehnt ist.
+4729|Halte die Stange im gewählten Griff mit gestreckten Armen und neige Oberkörper und Kopf nach vorn.
+4730|Stell dir eine Linie von der Stangenmitte bis zum Nacken vor.
+4731|Ziehe die Stange ausatmend bis an den Nacken, indem du Schultern und Oberarme nach unten und hinten ziehst.
+4732|Halte unten eine Sekunde mit zusammengezogenen Schulterblättern und führe die Stange langsam zurück, bis die Arme gestreckt und der Latissimus gedehnt ist.
+4733|Halte die Stange mit gestreckten Armen und neige Oberkörper und Kopf vor, sodass eine gedachte Linie von der Stange zum Nacken führt.
+4734|Ziehe dich hoch, bis die Stange nahe am Nacken ist.
+4735|Ziehe dazu Schultern und Oberarme nach unten und hinten und neige den Kopf leicht vor.
+4736|Steh aufrecht und halte eine SZ-Stange an den breiten äußeren Griffen.
+4737|Die Handflächen zeigen nach vorn.
+4738|Tritt aus dem Ständer und stell dich breiter als schulterbreit, Zehen leicht nach außen.
+4739|Kopf immer oben – nach unten schauen bringt dich aus dem Gleichgewicht –, Rücken gerade.
+4740|Beginne mit einer beladenen Langhantel am Boden.
+4741|Stell dich breit hin und beuge dich in der Hüfte, um die Stange zu greifen.
+4742|Die Hüfte ist so weit hinten wie möglich, die Beine fast gestreckt.
+4743|Rücken gerade, Kopf und Brust oben.
+4744|Schiebe die Hüfte nach vorn, die Arme hängen gerade.
+4745|Richte dich ganz auf und senke das Gewicht langsam zurück.
+4746|Zwischen den Wiederholungen muss das Gewicht den Boden nicht berühren.
+4747|Hänge dich im Obergriff an die Klimmzugstange.
+4748|Arme und Beine sind gestreckt.
+4749|Ziehe ein Knie schnell so hoch wie möglich.
+4750|Schwinge weder Körper noch Beine.
+4751|Bring das Bein sofort zurück in die Ausgangsposition.
+4752|Ziehe gleichzeitig das andere Knie so hoch wie möglich.
+4753|Wechsle so ab, bis der Satz fertig ist.
+4754|Leg dich auf den Rücken, die Arme seitlich ausgestreckt, die Beine gerade.
+4755|Hebe ein Bein und führe es schnell über den Körper, möglichst bis zum Boden neben der anderen Hand.
+4756|Kehre zurück und wiederhole mit dem anderen Bein.
+4757|Wechsle 10–20 Mal ab.
+4758|Diese Dehnung hat drei Teile.
+4759|Mache einen Ausfallschritt nach vorn: vorderer Fuß flach am Boden, hinterer auf den Zehen.
+4760|Beuge die Knie und senke dich, bis das hintere Knie fast den Boden berührt.
+4761|Oberkörper aufrecht – halte 10–20 Sekunden.
+4762|Setze den Arm auf der Seite des vorderen Beins auf den Boden, der Ellbogen neben dem Fuß.
+4763|Die andere Hand stützt dich parallel zum vorderen Bein am Boden.
+4764|Setze nach 10–20 Sekunden die Hände links und rechts neben den vorderen Fuß.
+4765|Hebe die Zehen des vorderen Fußes an und strecke das Bein.
+4766|Eventuell musst du dafür das hintere Bein versetzen.
+4767|Halte 10–20 Sekunden und wiederhole alles auf der anderen Seite.
+4768|Steh aufrecht, die Füße schulterbreit.
+4769|Hebe die Arme seitlich, bis sie gestreckt und auf Schulterhöhe parallel zum Boden sind.
+4770|Tipp: Oberkörper und Arme bilden ein „T“, die Handflächen zeigen nach unten.
+4771|Körper ruhig, nur die Handgelenke bewegen sich – kreise beide Handgelenke nach vorn.
+4772|Tipp: Stell dir vor, du malst mit den Händen Kreise.
+4773|Atme dabei normal.
+4774|Steh aufrecht und greife einen Handgelenkroller im Obergriff (Handflächen nach unten).
+4775|Hebe beide Arme langsam, bis sie gestreckt und parallel zum Boden vor dir sind.
+4776|Hinweis: Das Seil ist zu Beginn nicht aufgewickelt.
+4777|Der ganze Körper bleibt ruhig, nur die Unterarme arbeiten.
+4778|Drehe abwechselnd ein Handgelenk nach oben und wickle das Seil auf, bis das Gewicht an der Stange ist.
+4779|Senke das Gewicht dann durch Abwärtsdrehen der Handgelenke langsam zurück, bis es wieder unten ist.
+4780|Wiederhole für die im Plan vorgegebene Anzahl.
+4781|Strecke abwechselnd die Handgelenke, als würdest du eine Zeitung aufrollen.
+4782|Wechsle so bis zum Muskelversagen ab.
+4783|Kehre die Bewegung um, indem du die Handgelenke beugst und in die andere Richtung rollst.
+4784|Wechsle so bis zum Muskelversagen ab.
+4785|Der Yoke-Lauf wird meist mit einem Joch gemacht, manchmal auch mit Kühlschränken oder anderen schweren Gegenständen.
+4786|Lege das Joch hinten auf die Schultern.
+4787|Blick nach vorn, Rücken im Hohlkreuz – hebe das Joch über die Fersen an.
+4788|Geh so schnell wie möglich mit kurzen, schnellen Schritten los.
+4789|Du kannst die seitlichen Stangen festhalten, um das Joch zu stabilisieren.
+4790|Lege die vorgegebene Strecke so schnell wie möglich zurück, meist 20–30 m.
+4791|Die richtige Höhe liegt zwischen Hüfte und Brust.
+4792|Ist die Höhe passend und die Stange beladen, verschränke die Hände und lege die Stange in die Armbeugen zwischen Unter- und Oberarm.
+4793|Hebe die Stange an, sodass sie auf den Unterarmen liegt.
+4794|Richtig gehalten sieht es aus wie verschränkte Arme mit einer Stange darüber.
+4795|Drücke dich ausatmend vor allem über die Fußballen hoch, strecke die Beine und kehre in die Ausgangsposition zurück.
+4796|Die Handflächen zeigen zueinander.
+4797|Oberarme ruhig – beuge die Gewichte ausatmend und spanne den Bizeps an.
+4798|Drehe dabei das Handgelenk in den Untergriff (Handflächen nach oben).
+4799|Drehe oben das Handgelenk in den Obergriff (Handflächen nach unten), der Daumen ist höher als der kleine Finger.
+4800|Senke die Hanteln langsam im Obergriff ab.
+4801|Kurz vor den Oberschenkeln drehst du die Handgelenke zurück in den Neutralgriff (Handflächen zum Körper).
+4802|Nimm in jede Hand eine Kurzhantel und lege die Oberarme auf die Scott-Bank oder Schrägbank.
+4803|Halte die Hanteln auf Schulterhöhe, die Ellbogen gebeugt.
+4804|Die Handflächen zeigen nach unten.
+4805|Senke die Hanteln einatmend langsam mit den Handflächen nach unten, bis der Arm gestreckt und der Bizeps ganz gedehnt ist.
+4806|Drehe unten die Handgelenke, sodass die Handflächen nach oben zeigen.
+4807|Beuge die Gewichte ausatmend mit dem Bizeps hoch, bis er voll angespannt ist und die Hanteln auf Schulterhöhe sind.
+4808|Spanne den Bizeps oben eine Sekunde kräftig an und drehe die Handgelenke wieder, sodass die Handflächen nach unten zeigen.

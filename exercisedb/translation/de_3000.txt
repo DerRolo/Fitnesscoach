@@ -1,0 +1,300 @@
+3000|Wechsle das Bein und wiederhole.
+3001|Bring die Kettlebell durch Strecken von Beinen und Hüfte Richtung Schultern.
+3002|Lass die Kettlebell beim Hochkommen los und kippen, sodass die Kugel in deinen Handflächen landet.
+3003|Lass die Kettlebell vor dir los und fange den Griff mit beiden Händen.
+3004|Senke die Kettlebell in die Ausgangsposition und wiederhole.
+3005|Fixiere die Füße und leg dich auf den Rücken.
+3006|Die Knie sind gebeugt.
+3007|Halte ein Gewicht mit beiden Händen an der Brust.
+3008|Beuge Hüfte und Wirbelsäule und hebe den Oberkörper vom Boden.
+3009|Drücke das Gewicht beim Hochkommen nach oben, sodass es am Ende über dem Kopf ist.
+3010|Bring das Gewicht zur Brust zurück und senke dich ab, ohne ganz bis zum Boden zu gehen.
+3011|Stelle auf beiden Seiten des Kabelzugs ein angenehmes Gewicht ein.
+3012|Hinweis: Auf beiden Seiten muss das gleiche Gewicht sein.
+3013|Stelle die Rollen auf beiden Seiten höher als deine Schultern ein.
+3014|Stell dich in die Mitte und greife beide Griffe im Untergriff (Handflächen zur Decke).
+3015|Die Arme sind gestreckt und parallel zum Boden, die Füße schulterbreit.
+3016|Der Körper steht mittig zwischen den Griffen.
+3017|Spanne ausatmend langsam beide Bizepse an, bis Unterarme und Bizeps sich berühren.
+3018|Führe die Unterarme einatmend zurück in die Ausgangsposition.
+3019|Hinweis: Außer den Unterarmen bleibt der ganze Körper ruhig.
+3020|Wiederhole für die im Plan vorgegebene Anzahl.
+3021|Strecke einen Arm nach oben und beuge den Ellbogen, als wolltest du mit der Hand den Rücken berühren.
+3022|Dein Partner hält Trizeps und Handgelenk.
+3023|Versuche, den Oberarm zur Seite zu ziehen, während der Partner das verhindert.
+3024|Entspanne den Arm nach 10–20 Sekunden und lass den Partner den Latissimus mit sanftem Druck auf den Trizeps weiter dehnen.
+3025|Halte 10–20 Sekunden und wechsle die Seite.
+3026|Halte einen Medizinball mit beiden Händen und stell dich schulterbreit hin.
+3027|Hole aus, indem du den Ball über den Kopf hebst und den Körper ganz streckst.
+3028|Kehre die Bewegung um und schmettere den Ball so kräftig wie möglich direkt vor dir auf den Boden.
+3029|Fange den Ball nach dem Aufprall mit beiden Händen und wiederhole.
+3030|Vor dir liegt eine Langhantel auf dem Boden.
+3031|Die Füße stehen breiter als schulterbreit.
+3032|Beuge die Knie und greife die Stange im Obergriff.
+3033|Die Hände sind vor dem Heben breiter als schulterbreit.
+3034|Hebe die Stange hoch, bis sie auf der Brust liegt.
+3035|Bring die Stange über den Kopf und leicht dahinter, die Arme ganz gestreckt.
+3036|Ziehe die Schulterblätter zusammen.
+3037|Senke das Gewicht einatmend langsam durch Beugen der Knie ab, bis die Oberschenkel parallel zum Boden sind.
+3038|Tipp: Rücken gerade, um Verletzungen zu vermeiden; die Arme bleiben immer gestreckt über dem Kopf.
+3039|Drücke dich ausatmend mit Füßen und Beinen zurück in die Ausgangsposition.
+3040|Steh aufrecht, verschränke die Finger und drehe die Handflächen zur Decke.
+3041|Strecke die Arme nach oben, die Schultern bleiben unten.
+3042|Für eine Dehnung des ganzen Rumpfs ziehe das Steißbein nach unten und stabilisiere den Oberkörper.
+3043|Dehne die Muskeln auf Vorder- und Rückseite des Rumpfs.
+3044|Dein Partner hält Ellbogen und Handgelenk.
+3045|Versuche, den Arm nach oben zu strecken, während der Partner das verhindert.
+3046|Entspanne den Arm nach 10–20 Sekunden und lass den Partner den Trizeps mit sanftem Druck aufs Handgelenk weiter dehnen.
+3047|Befestige einen normalen Griff am Kabelturm und stelle das Kabel möglichst auf Schulterhöhe.
+3048|Sonst reicht auch ein unterer Kabelzug.
+3049|Stell dich seitlich zum Kabel, greife den Griff mit beiden Händen und tritt vom Turm weg.
+3050|Füße hüftbreit, Knie leicht gebeugt – halte das Kabel vor der Brustmitte.
+3051|Drücke das Kabel von der Brust weg, bis beide Arme gestreckt sind.
+3052|Der Rumpf ist fest angespannt.
+3053|Halte einige Sekunden und kehre in die Ausgangsposition zurück.
+3054|Wiederhole nach dem Satz mit Blick in die andere Richtung.
+3055|Befestige einen normalen Griff am Kabelturm und stelle das Kabel auf Schulterhöhe.
+3056|Stell dich seitlich zum Kabel, greife den Griff mit einer Hand und tritt vom Turm weg.
+3057|Der gestreckte Arm ist in Linie mit dem Kabel.
+3058|Füße hüftbreit – ziehe das Kabel zur Brust und greife den Griff auch mit der anderen Hand.
+3059|Jetzt halten beide Hände den Griff.
+3060|Blick nach vorn – drücke das Kabel von der Brust weg.
+3061|Hüfte gerade – drehe den Oberkörper vom Kabelzug weg, bis du eine volle Vierteldrehung erreichst.
+3062|Der Stand bleibt fest, die Arme gestreckt.
+3063|Kehre langsam und kontrolliert in die Mitte zurück.
+3064|Die Arme sind vor dir gestreckt.
+3065|Der seitliche Zug hält den Rumpf aktiv – bring die Hände zur Brust und drücke sofort wieder ganz nach vorn.
+3066|Das ist eine Wiederholung.
+3067|Lege zwei Kurzhanteln auf eine Seite einer Flachbank.
+3068|Knie dich mit Blick zur Bank auf beide Knie.
+3069|Greife beide Hanteln im Obergriff (Handflächen nach unten) und lege die Unterarme auf die Bank.
+3070|Die Handgelenke hängen über die Kante.
+3071|Lege eine Langhantel auf eine Seite einer Flachbank.
+3072|Greife die Stange im Obergriff (Handflächen nach unten) und lege die Unterarme auf die Bank.
+3073|Greife die Stange im Untergriff (Handflächen nach oben) und lege die Unterarme auf die Bank.
+3074|Greife beide Hanteln im Untergriff (Handflächen nach oben) und lege die Unterarme auf die Bank.
+3075|Atme dabei ein.
+3076|Stell dich zwischen zwei Barren.
+3077|Lege je eine Hand auf einen Holm und springe leicht hoch in die Ausgangsposition mit gestreckten Armen.
+3078|Beuge die Ellbogen und senke dich ab, bis die Arme unter 90 Grad kommen.
+3079|Kein Schwingen, gute Haltung beim Absenken.
+3080|Strecke die Ellbogen und drücke dich zurück in die Ausgangsposition.
+3081|Leg dich hin, die Füße am Boden, die Fersen direkt unter den Knien.
+3082|Hebe nur das Steißbein zur Decke, um den unteren Rücken zu dehnen.
+3083|(Noch nicht die ganze Wirbelsäule heben.) Ziehe den Bauch ein.
+3084|Für die Brücke hebst du die ganze Wirbelsäule außer dem Nacken.
+3085|Leg dich auf die Seite, gestützt auf den Unterarm und eine Faszienrolle an der Außenseite des unteren Unterschenkels.
+3086|Das obere Bein liegt auf dem unteren oder ist vorn überkreuzt.
+3087|Hebe die Hüfte und rolle seitlich von unterhalb des Knies bis über den Knöchel; halte an Spannungspunkten 10–30 Sekunden.
+3088|Lege im Sitzen einen Gurt, ein Seil oder ein Band um einen Fuß.
+3089|Bein gestreckt, Ferse in der Luft – ziehe am Gurt, sodass der Fuß nach innen kippt und die Innenseite zu dir gezogen wird.
+3090|Leg dich so auf einen Ball, dass der obere Rücken aufliegt und die Hüfte frei ist.
+3091|Beide Füße stehen flach, hüftbreit oder breiter.
+3092|Strecke die Hüfte mit Gesäß und Beinbeugern und hebe sie in die Brücke.
+3093|Halte oben kurz und kehre in die Ausgangsposition zurück.
+3094|Beim Drücken aus Sicherheitsstiften fällt die Absenkphase weg – das trainiert die Startkraft.
+3095|Außerdem kannst du gezielt einen bestimmten Bewegungsbereich trainieren.
+3096|Stelle die Bank in ein Power-Rack.
+3097|Stelle die Stifte auf den gewünschten Punkt – vom Lockout bis 2–3 cm über der Brust.
+3098|Lege die Stange auf die Stifte und mache dich bereit.
+3099|Leg dich auf die Bank, die Stange direkt über dem Punkt, an dem sie beim normalen Bankdrücken die Brust berührt.
+3100|Drücke die Stange mit maximaler Kraft hoch.
+3101|Lege die Stange zurück auf die Stifte und halte kurz vor der nächsten Wiederholung.
+3102|Setz dich mit dem Po auf eine Faszienrolle.
+3103|Beuge die Knie und lege einen Knöchel über das andere Knie.
+3104|Verlagere das Gewicht zur Seite des gekreuzten Beins und rolle über das Gesäß, bis du Spannung im oberen Gesäß spürst.
+3105|Du kannst die Dehnung verstärken, indem du das gebeugte Knie mit einer Hand zur Brust ziehst.
+3106|Halte 10–30 Sekunden und wechsle die Seite.
+3107|Geh in Bauchlage auf den Boden, gestützt auf Zehen und Unterarme.
+3108|Die Arme sind gebeugt, direkt unter den Schultern.
+3109|Halte den Körper immer gerade und die Position so lange wie möglich.
+3110|Schwerer wird es, wenn du einen Arm oder ein Bein anhebst.
+3111|Nimm zwei Hantelscheiben mit breitem Rand und lege sie mit den glatten Seiten nach außen aneinander.
+3112|Greife mit den Fingern die eine Außenseite und mit dem Daumen die andere, sodass beide Scheiben zusammengehalten werden.
+3113|Drücke die Scheiben mit Fingern und Daumen zusammen.
+3114|Halte so lange wie möglich.
+3115|Wiederhole für die im Plan vorgegebene Anzahl Sätze.
+3116|Wechsle die Hand und wiederhole.
+3117|Setz dich auf Boden oder Matte, die Beine gestreckt, der Oberkörper aufrecht.
+3118|Halte eine Hantelscheibe seitlich mit beiden Händen vor dem Bauch, die Arme leicht gebeugt.
+3119|Kreuze die Beine an den Knöcheln und hebe sie langsam vom Boden.
+3120|Die Knie sind leicht gebeugt.
+3121|Hinweis: Lehne den Oberkörper leicht zurück, um das Gleichgewicht zu halten.
+3122|Führe die Scheibe nach links und berühre damit den Boden.
+3123|Kehre einatmend zur Mitte zurück und wiederhole zur rechten Seite.
+3124|Tipp: Bewege dich immer langsam und kontrolliert.
+3125|Ruckartige Bewegungen können den Rücken verletzen.
+3126|Du brauchst einen glatten Boden, z. B. Holz.
+3127|Leg dich mit gestreckten Beinen auf den Rücken.
+3128|Lege ein Handtuch oder ein leichtes Gewicht unter eine Ferse.
+3129|Beuge das Knie, das andere Bein bleibt gestreckt.
+3130|Ziehe die Ferse auf dem Boden gleitend näher zu dir.
+3131|Kehre bei voller Kniebeugung zurück in die Ausgangsposition.
+3132|Steh aufrecht und halte eine Kurzhantel mit beiden Händen am unteren Ende.
+3133|Stell die Beine breiter als schulterbreit, Knie leicht gebeugt.
+3134|Die Zehen zeigen nach außen.
+3135|Hinweis: Die Arme bleiben während der Übung ruhig.
+3136|Beuge langsam die Knie und senke dich ab, bis die Oberschenkel parallel zum Boden sind.
+3137|Atme dabei ein – das ist die Absenkphase.
+3138|Drücke ausatmend vor allem über die Fersen zurück in die Ausgangsposition.
+3139|Lege eine Kettlebell auf den Boden.
+3140|Geh in die Liegestützposition auf den Zehen, eine Hand am Boden, die andere auf der Kettlebell, die Ellbogen gestreckt.
+3141|Senke dich so tief wie möglich ab, der Rücken bleibt gerade.
+3142|Drücke dich schnell und kraftvoll hoch auf die andere Seite der Kettlebell und wechsle dabei die Hände.
+3143|Senke dich wieder ab und wiederhole hin und her.
+3144|Beuge die Ellbogen und senke die Brust Richtung Boden.
+3145|Drücke dich unten so schnell wie möglich durch Strecken der Ellbogen hoch.
+3146|Versuche, so kräftig zu drücken, dass die Hände den Boden verlassen.
+3147|Kehre in die Ausgangsposition zurück und wiederhole.
+3148|Schwerer wird es, wenn du in der Luft klatschst.
+3149|Bein gestreckt, Ferse in der Luft – ziehe am Gurt, sodass der Fuß nach außen kippt und die Außenseite zu dir gezogen wird.
+3150|Stell dich etwas breiter als schulterbreit, Zehen leicht nach außen.
+3151|Geh in die Hocke und greife die Stange fest im Obergriff.
+3152|Die Hände sind etwas breiter als schulterbreit außerhalb der Knie, die Ellbogen gestreckt.
+3153|Die Stange ist etwa 2–3 cm vor den Schienbeinen über den Fußballen.
+3154|Rücken gerade oder leicht im Hohlkreuz, Brust raus, Schulterblätter zusammen.
+3155|Kopf neutral (in Linie mit der Wirbelsäule, nicht geneigt oder gedreht), Blick geradeaus.
+3156|Atme dabei ein.
+3157|Hebe die Stange ausatmend durch kraftvolles Strecken von Hüfte und Knien vom Boden.
+3158|Tipp: Der Oberkörperwinkel bleibt gleich.
+3159|Beuge dich noch nicht in der Hüfte und lass die Hüfte nicht vor den Schultern hochkommen – sonst geht der Po nach oben und die Beinbeuger werden gedehnt.
+3160|Ellbogen gestreckt, Kopf neutral, Schultern über der Stange.
+3161|Führe die Stange beim Heben so nah wie möglich an den Schienbeinen.
+3162|Sobald die Stange an den Knien vorbei ist, schiebe die Hüfte nach vorn und beuge die Knie leicht, um sie nicht durchzudrücken.
+3163|Tipp: Jetzt liegen die Oberschenkel an der Stange.
+3164|Rücken gerade oder leicht im Hohlkreuz, Ellbogen gestreckt, Kopf neutral.
+3165|Tipp: Halte die Luft bis zur nächsten Phase an.
+3166|Atme ein und strecke dann Hüfte und Knie schnell und kraftvoll; geh auf die Zehen.
+3167|Halte die Stange so nah wie möglich am Körper.
+3168|Tipp: Rücken gerade, Ellbogen zeigen zur Seite, Kopf neutral.
+3169|Bleib mit den Schultern über der Stange und halte die Arme so lange wie möglich gestreckt.
+3170|Wenn Hüfte, Knie und Sprunggelenke ganz gestreckt sind, ziehe die Schultern schnell hoch, ohne die Ellbogen schon zu beugen.
+3171|Wenn die Schultern ganz oben sind, beuge die Ellbogen und beginne, dich unter die Stange zu ziehen.
+3172|Ziehe mit den Armen so hoch und so lange wie möglich.
+3173|Tipp: Wegen der Explosivität ist der Oberkörper aufrecht oder leicht überstreckt, der Kopf leicht im Nacken, und die Füße können kurz abheben.
+3174|Wenn die Beine ganz gestreckt sind und die Stange fast ganz oben ist, ziehe dich darunter und drehe die Arme um die Stange herum nach unten.
+3175|Beuge gleichzeitig Hüfte und Knie in eine Viertelhocke.
+3176|Sind die Arme unter der Stange, atme ein und hebe die Ellbogen, bis die Oberarme parallel zum Boden sind.
+3177|Lege die Stange vorn auf Schlüsselbeine und vordere Schultern.
+3178|Fange die Stange mit aufrechtem, festem Oberkörper, neutralem Kopf und flachen Füßen.
+3179|Atme dabei aus.
+3180|Strecke Hüfte und Knie und richte dich ganz auf.
+3181|Senke die Stange, indem du die Armspannung langsam löst, kontrolliert auf die Oberschenkel.
+3182|Atme dabei ein.
+3183|Beuge gleichzeitig Hüfte und Knie, um den Aufprall auf den Oberschenkeln abzufedern.
+3184|Geh mit gestreckten Ellbogen in die Hocke, bis die Stange den Boden berührt.
+3185|Beginne wieder bei Phase 1 und wiederhole für die empfohlene Anzahl.
+3186|Die Langhantel liegt auf Boxen in gewünschter Höhe; greife knapp außerhalb der Beine.
+3187|Ziehe nicht aktiv mit den Armen, um das Gewicht zu beschleunigen.
+3188|Am Ende des zweiten Zugs ist der Körper ganz gestreckt und leicht zurückgelehnt, die Arme noch gestreckt.
+3189|Ziehe dich bei voller Streckung so weit unter die Stange, dass du sie auf den Schultern ablegen kannst; die Ellbogen drehen dabei unter die Stange.
+3190|Steh ganz auf und lege das Gewicht zum Abschluss zurück auf die Boxen.
+3191|Stelle die Füße etwas breiter, die Knie leicht gebeugt.
+3192|Die Füße stehen etwa schulterbreit.
+3193|Arme gestreckt, Oberkörper ruhig – hebe die Gewichte ausatmend seitlich bis etwa auf Schulterhöhe.
+3194|Spüre eine Sekunde die Spannung und senke die Gewichte einatmend zurück.
+3195|Tipp: Die Handflächen zeigen nach unten, der kleine Finger ist beim Heben und Senken etwas höher – so liegt die Belastung vor allem auf den Schultern.
+3196|Beginne mit einer beladenen Langhantel auf dem Boden.
+3197|Die Stange ist nah an oder an den Schienbeinen; greife breit.
+3198|Beginne den ersten Zug, indem du über die vordere Ferse drückst und die Stange vom Boden hebst.
+3199|Der Rückenwinkel bleibt gleich, bis die Stange an den Knien vorbei ist.
+3200|Während die Füße etwas breiter in die Fangposition gehen, ziehe dich unter die Stange und bring sie über den Kopf.
+3201|Fange die Stange in einer halben Hocke.
+3202|Bring die Stange weiter nach oben und fange sie mit gestreckten Armen über dem Kopf.
+3203|Steh mit dem Gewicht über dem Kopf auf.
+3204|Beginne mit einer beladenen Langhantel auf Boxen oder Ständern in gewünschter Höhe.
+3205|Greife die Stange breit.
+3206|Die Schultern sind knapp vor der Stange, die Ellbogen zeigen nach außen.
+3207|Beginne den ersten Zug, indem du über die vordere Ferse drückst und die Stange von den Boxen hebst.
+3208|Die Füße gehen knapp außerhalb der Hüfte, nach Bedarf nach außen gedreht.
+3209|Fange die Stange über einer tiefen Hocke mit gestreckten Armen über dem Kopf.
+3210|Stange über der vorderen Ferse, Kopf und Brust oben – drücke über die Fersen in den Stand.
+3211|Lege das Gewicht vorsichtig zurück auf die Boxen.
+3212|Bei den Power Stairs werden Gewichte eine Treppe hinaufgebracht.
+3213|Zum Training geht das auch mit einem Reifen oder einer Box.
+3214|Greife das Gewicht mit beiden Händen.
+3215|Stell die Füße breit, Kopf und Brust oben.
+3216|Drücke über die Fersen in den Boden und strecke Knie und Hüfte, um das Gewicht anzuheben.
+3217|Lehne dich zurück und schwinge das Gewicht auf die Stufe, die meist etwa 40–45 cm hoch ist.
+3218|Die Beine können beim Hochschieben helfen.
+3219|Wiederhole 3–5 Mal und steigere dann das Gewicht; bewege dich so schnell wie möglich.
+3220|Du brauchst eine Scott-Bank und eine SZ-Stange.
+3221|Greife die SZ-Stange an den engen inneren Griffen (am besten lässt du sie dir reichen oder nimmst sie aus der vorderen Ablage der Bank).
+3222|Oberarme und Brust liegen am Polster – halte die SZ-Stange auf Schulterhöhe.
+3223|Senke die Stange einatmend langsam, bis der Arm gestreckt und der Bizeps ganz gedehnt ist.
+3224|Beuge das Gewicht ausatmend mit dem Bizeps hoch, bis er voll angespannt ist und die Stange auf Schulterhöhe ist.
+3225|Spanne den Bizeps kräftig an und halte eine Sekunde.
+3226|Lege beide Oberarme auf die Scott-Bank, in jeder Hand eine Kurzhantel, die Handflächen zueinander (Neutralgriff).
+3227|Senke die Hanteln einatmend langsam, bis der Arm gestreckt und der Bizeps ganz gedehnt ist.
+3228|Beuge das Gewicht ausatmend mit dem Bizeps hoch, bis er voll angespannt ist und die Hanteln auf Schulterhöhe sind.
+3229|Leg dich auf eine Bank, eine Langhantel liegt auf deiner Brust.
+3230|Klemme die Beine sicher unter die Polster der Bauchbank.
+3231|Spanne einatmend Bauch und Gesäß an.
+3232|Rolle den Oberkörper wie beim Sit-up hoch und drücke die Stange ausatmend gleichzeitig über den Kopf.
+3233|Tipp: Drücke die Stange mit den Armen nach oben, konzentriere dich aber auf die Bauchmuskeln.
+3234|Senke den Oberkörper zurück und bring die Stange wieder zur Brust.
+3235|Atme beim Absenken ein.
+3236|Leg dich bäuchlings mit gestreckten Beinen hin.
+3237|Dein Partner legt eine Hand an deine Ferse.
+3238|Beuge das Knie und ziehe das Bein hoch.
+3239|Dein Partner gibt Widerstand – erst leicht, dann im Verlauf der Bewegung stärker.
+3240|Sprecht euch ab, wie viel Widerstand passt.
+3241|Halte oben kurz und senke das Bein, während der Partner in die Gegenrichtung Widerstand gibt.
+3242|Stelle den Schlitten auf einen geeigneten Untergrund und belade ihn passend.
+3243|Der Schlitten soll Anstrengung erfordern, dich aber nicht stark ausbremsen.
+3244|Du kannst die hohen oder die niedrigen Griffe nutzen.
+3245|Lege die Hände mit gestreckten Armen an die Griffe und lehne dich hinein.
+3246|Drücke mit guter Haltung und kurzen, abwechselnden Schritten in den Boden.
+3247|Bewege dich auf kurzer Strecke so schnell wie möglich.
+3248|Steh etwa 1 m vor einem unteren Kabelzug mit Seil oder Griff.
+3249|Dreh dich vom Gerät weg, das Kabel zwischen den Beinen, die Füße weit auseinander.
+3250|Beuge dich in der Hüfte und greife so weit wie möglich durch die Beine nach hinten.
+3251|Die Knie sind leicht gebeugt.
+3252|Arme gestreckt – strecke die Hüfte und richte dich auf.
+3253|Ziehe nicht mit den Schultern; die ganze Bewegung kommt aus der Hüfte.
+3254|Greife die Klimmzugstange im vorgegebenen Griff, Handflächen nach vorn.
+3255|Halte die Stange mit gestreckten Armen in der gewählten Griffbreite und lehne den Oberkörper etwa 30 Grad zurück, unterer Rücken leicht im Hohlkreuz, Brust raus.
+3256|Stütze dich mit weit auseinanderliegenden Händen auf Zehen und Hände in die Plank.
+3257|Die Ellbogen sind gestreckt, der Körper gerade.
+3258|Lass die Hüfte nicht durchhängen.
+3259|Beuge die Ellbogen und senke die Brust einatmend zum Boden.
+3260|Drücke dich mit der Brustmuskulatur durch Strecken der Ellbogen zurück in die Ausgangsposition.
+3261|Atme dabei aus.
+3262|Halte oben kurz und wiederhole für die vorgegebene Anzahl.
+3263|Leg dich bäuchlings auf den Boden und setze die Hände enger als schulterbreit auf.
+3264|Halte den Oberkörper mit gestreckten Armen oben.
+3265|Senke dich einatmend ab, bis die Brust fast den Boden berührt.
+3266|Drücke dich mit Trizeps und etwas Brustmuskulatur zurück in die Ausgangsposition und spanne die Brust an.
+3267|Halte oben eine Sekunde und wiederhole für die vorgegebene Anzahl.
+3268|Leg dich bäuchlings auf den Boden, die Hände etwa 90 cm auseinander, und halte den Oberkörper mit gestreckten Armen oben.
+3269|Stelle die Zehen auf eine Flachbank.
+3270|So ist dein Körper erhöht.
+3271|Hinweis: Je höher die Bank, desto schwerer die Übung.
+3272|Drücke dich mit der Brustmuskulatur zurück in die Ausgangsposition und spanne die Brust an.
+3273|Lege die Zehen auf einen Gymnastikball.
+3274|Steh mit dem Gewicht hinten auf den Schultern und beginne mit dem Absenken.
+3275|Drücke über die Fersen mit maximaler Geschwindigkeit und Kraft; die Stange bewegt sich senkrecht.
+3276|Nutze den Schwung und drücke das Gewicht durch Strecken der Arme ganz über den Kopf.
+3277|Kehre in die Ausgangsposition zurück und fange den Aufprall mit den Beinen ab.
+3278|Geh in die Liegestützposition auf den Zehen, die Hände etwas breiter als schulterbreit.
+3279|Mache einen Liegestütz, indem du die Ellbogen beugst.
+3280|Halte den Körper beim Absenken gerade.
+3281|Verlagere beim Hochkommen das Gewicht auf die linke Seite, drehe dich zur Seite und strecke den rechten Arm zur Decke in den Seitstütz.
+3282|Senke den Arm zum Boden, mache einen weiteren Liegestütz und drehe dich zur anderen Seite.
+3283|Wiederhole abwechselnd mindestens 10 Mal.
+3284|Leg dich bäuchlings mit geradem Körper auf den Boden, die Zehen am Boden; die Hände breiter als schulterbreit für weiten Griff oder enger für engen Griff.
+3285|Halte den Oberkörper mit gestreckten Armen oben.
+3286|Rolle den Oberkörper nach vorn über den Ball, sodass die Hüfte oben auf dem Ball liegt und der höchste Punkt des Körpers ist.
+3287|Hände und Füße liegen am Boden.
+3288|Arme und Beine sind je nach Ballgröße, Beweglichkeit und Gliedmaßenlänge leicht gebeugt oder gestreckt.
+3289|Das stärkt auch die Stabilität von Rumpf und Schultern.
+3290|Leg dich auf die Seite.
+3291|Lege einen Gurt, ein Seil oder ein Band um den oberen Fuß.
+3292|Beuge das Knie und strecke die Hüfte, als wolltest du mit dem Fuß den Po berühren; halte den Gurt mit den Händen.
+3293|Halte den Gurt über der Schulter oder über dem Kopf und ziehe sanft, um den Quadrizeps stärker zu dehnen.
+3294|Leg dich bäuchlings auf den Boden, gestützt auf Hände oder Unterarme.
+3295|Lege eine Faszienrolle unter den Quadrizeps eines Beins, der Fuß bleibt in der Luft.
+3296|Entspanne das Bein so weit wie möglich.
+3297|Verlagere so viel Gewicht wie erträglich auf das gedehnte Bein und rolle von oberhalb des Knies bis unterhalb der Hüfte; halte Spannungspunkte 10–30 Sekunden.
+3298|Für diese Übung brauchst du eine Box.
+3299|Steh mit Blick zur Box, 30–60 cm von der Kante entfernt.

@@ -133,9 +133,9 @@ Weitere feste Regeln:
 
 ## 5. Optionen- / Feature-Flag-System
 
-- Jede abschaltbare Funktion ist ein Eintrag in **einer** zentralen Registry (`core/featureflags/Features.kt`): Schlüssel, Standardwert, Kategorie, Titel/Beschreibung (i18n).
+- Jede abschaltbare Funktion ist ein Eintrag in **einer** zentralen Registry (`Feature`-Enum in `core/settings/Settings.kt`): Schlüssel, Standardwert, Kategorie, Titel/Beschreibung (i18n).
 - Der Optionen-Reiter wird **aus dieser Registry generiert**, gruppiert nach Kategorie.
-- Code prüft Funktionen ausschließlich über die Registry (`features.isEnabled(Feature.X)`), nie über verstreute Booleans.
+- Code prüft Funktionen ausschließlich über die Registry (`settings.on(Feature.X)`), nie über verstreute Booleans.
 - Neue optionale Funktion ⇒ Registry-Eintrag + Standardwert in SPEC-Tabelle „Optionen“ ⇒ erst dann implementieren.
 
 ---
@@ -183,7 +183,7 @@ Weitere feste Regeln:
 
 - App komplett **Deutsch und Englisch**, Standard Deutsch. Umschaltbar in Optionen (per-App-Locale).
 - **Kein hartcodierter UI-Text.** Alles in `values/strings.xml` (Englisch) und `values-de/strings.xml` (Deutsch). Fehlende Übersetzung = Build-Fehler (Lint `MissingTranslation` als Error).
-- Übungsnamen: Englisch aus der Übungsdatenbank, Deutsch aus der Übersetzungsdatei (`exercisedb/names_de.json`); eigene Übungen haben einen Namen, optional einen zweiten.
+- Übungsnamen und -anleitungen: Englisch aus der Übungsdatenbank, Deutsch aus eigenen Übersetzungen (`exercisedb/names_de_*.txt`, Satz-Übersetzungen in `exercisedb/translation/`). Nach Änderungen: `python3 tools/assemble_instructions_de.py <exercises.json> exercisedb/translation` und danach `python3 tools/build_exercisedb.py <exercises.json>` – beide Assets (`exercises_en.json`, `exercises_de.json`) werden eingecheckt. Eigene Übungen haben einen Namen, optional einen zweiten.
 
 ---
 
