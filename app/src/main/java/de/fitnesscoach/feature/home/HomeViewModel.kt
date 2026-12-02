@@ -3,16 +3,23 @@ package de.fitnesscoach.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.fitnesscoach.AppContainer
+import de.fitnesscoach.core.settings.Feature
+import de.fitnesscoach.core.settings.Level
+import de.fitnesscoach.core.util.now
+import de.fitnesscoach.data.Comeback
 import de.fitnesscoach.data.db.CycleEntity
 import de.fitnesscoach.data.db.PlanEntity
 import de.fitnesscoach.data.db.PlanExerciseEntity
 import de.fitnesscoach.data.db.SessionEntity
 import de.fitnesscoach.data.db.SessionStatus
 import de.fitnesscoach.data.db.StudioEntity
+import de.fitnesscoach.domain.Goal
 import de.fitnesscoach.domain.Streak
 import de.fitnesscoach.domain.StreakState
+import de.fitnesscoach.domain.TrainingMath
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,6 +30,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 
 enum class PlanStatus { NEXT, FUTURE, DONE, RUNNING, PAUSED }
 
@@ -47,6 +57,16 @@ data class HomeState(
     val nextIndex: Int = 0,
 ) {
     val cycleComplete get() = target > 0 && doneCount >= target
+}
+
+enum class CardKind { COMEBACK, STREAK, MUSCLE }
+
+/** Vorschlagskarte (SPEC 12). planIndex = Seite im Pager, zu der die Karte springt. */
+data class SuggestionCard(val key: String, val kind: CardKind, val number: Int, val muscle: String? = null, val planIndex: Int? = null)
+
+sealed interface StartDecision {
+    data class Go(val comeback: Comeback?) : StartDecision
+    data class Ask(val daysOff: Int, val factors: List<Double>) : StartDecision
 }
 
 private data class Scoped(
@@ -95,11 +115,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         }
         val activeIdx = plans.indexOfFirst { it.status == PlanStatus.RUNNING || it.status == PlanStatus.PAUSED }
         HomeState(
-            loaded = true,
-            studios = studios,
-            studio = sc.studio,
-            plans = plans,
-            cycle = sc.cycle,
+            loaded = true, studios = studios, studio = sc.studio, plans = plans, cycle = sc.cycle,
             doneCount = finished.size,
             target = sc.studio?.trainingsPerWeek?.takeIf { it > 0 } ?: sc.plans.size,
             active = active,
@@ -113,12 +129,67 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
 
+    /** Gelernte Dauer je Plan (Minuten) und Sekunden pro Satz je Übung. */
+    val learnedPlanMinutes = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val learnedSecPerSet = MutableStateFlow<Map<String, Double>>(emptyMap())
+
+    /** Vorschlagskarten (SPEC 12). */
+    val cards: StateFlow<List<SuggestionCard>> = combine(state, dao.statSets(), c.settings.flow) { st, sets, s ->
+        val out = mutableListOf<SuggestionCard>()
+        if (!s.on(Feature.SUG_CARDS) || !st.loaded || st.active != null) return@combine out
+        val week = Streak.weekStart(LocalDate.now()).toString()
+        val lastAt = sets.maxOfOrNull { it.startedAt }
+        val days = lastAt?.let { TimeUnit.MILLISECONDS.toDays(now() - it).toInt() }
+        if (s.on(Feature.COMEBACK_OFFER) && days != null && days >= s.level(Level.COMEBACK_DAYS)) {
+            out += SuggestionCard("comeback_$week", CardKind.COMEBACK, days, planIndex = st.nextIndex)
+        }
+        val dow = LocalDate.now().dayOfWeek
+        if (s.on(Feature.SUG_STREAK) && st.streak.weeks > 0 && !st.streak.currentWeekDone &&
+            dow >= DayOfWeek.FRIDAY && st.plans.isNotEmpty()
+        ) {
+            val shortest = st.plans.indices.minByOrNull { i -> st.plans[i].exercises.sumOf { it.sets } } ?: 0
+            out += SuggestionCard("streak_$week", CardKind.STREAK, st.streak.weeks, planIndex = shortest)
+        }
+        if (s.on(Feature.SUG_MUSCLE) && sets.isNotEmpty()) {
+            val lastByMuscle = mutableMapOf<String, Long>()
+            sets.forEach { ss -> c.catalog.get(ss.exerciseId)?.primary?.forEach { m -> lastByMuscle[m] = maxOf(lastByMuscle[m] ?: 0L, ss.startedAt) } }
+            val planMuscles = st.plans.mapIndexed { i, p -> i to p.exercises.flatMap { c.catalog.get(it.exerciseId)?.primary.orEmpty() }.toSet() }
+            val stale = MAJOR.mapNotNull { m ->
+                val t = lastByMuscle[m] ?: return@mapNotNull null
+                val d = TimeUnit.MILLISECONDS.toDays(now() - t).toInt()
+                if (d >= 10) m to d else null
+            }.maxByOrNull { it.second }
+            if (stale != null) {
+                val idx = planMuscles.firstOrNull { stale.first in it.second }?.first
+                out += SuggestionCard("muscle_${stale.first}_$week", CardKind.MUSCLE, stale.second, stale.first, idx)
+            }
+        }
+        out.filter { it.key !in s.dismissedCards }.take(2)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     init {
-        // Jede Studio-Ansicht braucht eine laufende Trainingswoche
         viewModelScope.launch {
             studioFlow.filterNotNull().map { it.id }.distinctUntilChanged().collect { c.repo.ensureCycle(it) }
         }
+        viewModelScope.launch {
+            dao.finishedSessionTimes().map { it.size }.distinctUntilChanged().collect {
+                learnedSecPerSet.value = c.repo.learnedSecPerSet()
+                learnedPlanMinutes.value = state.value.plans.associate { p -> p.plan.id to (c.repo.learnedPlanMinutes(p.plan.id) ?: -1) }
+                    .filterValues { it > 0 }
+            }
+        }
+        viewModelScope.launch {
+            state.map { st -> st.plans.map { it.plan.id } }.distinctUntilChanged().collect { ids ->
+                learnedPlanMinutes.value = ids.associateWith { id -> c.repo.learnedPlanMinutes(id) ?: -1 }.filterValues { it > 0 }
+            }
+        }
     }
+
+    fun estimateMinutes(ui: PlanUi): Int =
+        learnedPlanMinutes.value[ui.plan.id]
+            ?: TrainingMath.estimateMinutesLearned(ui.exercises.map { Triple(it.exerciseId, it.sets, it.restSec) }, learnedSecPerSet.value)
+
+    fun dismissCard(key: String) = viewModelScope.launch { c.settings.dismissCard(key) }
 
     fun selectStudio(id: String) = viewModelScope.launch { c.settings.setActiveStudio(id) }
     fun createStudio(name: String) = viewModelScope.launch { c.repo.createStudio(name) }
@@ -126,9 +197,13 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     fun copyStudio(id: String, name: String) = viewModelScope.launch { c.settings.setActiveStudio(c.repo.copyStudio(id, name)) }
     fun archiveStudio(id: String) = viewModelScope.launch { c.repo.archiveStudio(id) }
     fun setTrainingsPerWeek(id: String, n: Int) = viewModelScope.launch { c.repo.setTrainingsPerWeek(id, n) }
+    fun setStudioEquipment(id: String, eq: Set<String>, steps: Map<String, Double>) = viewModelScope.launch {
+        c.repo.updateStudio(id) { it.copy(equipment = eq.joinToString(","), steps = TrainingMath.formatSteps(steps)) }
+    }
 
     fun createPlan(studioId: String, name: String) = viewModelScope.launch { c.repo.createPlan(studioId, name) }
     fun renamePlan(id: String, name: String) = viewModelScope.launch { c.repo.renamePlan(id, name) }
+    fun setPlanGoal(id: String, goal: Goal) = viewModelScope.launch { c.repo.setPlanGoal(id, goal) }
     fun copyPlan(id: String, studioId: String, name: String) = viewModelScope.launch { c.repo.copyPlan(id, studioId, name) }
     fun archivePlan(id: String) = viewModelScope.launch { c.repo.archivePlan(id) }
 
@@ -139,6 +214,36 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     suspend fun removePlanExercise(id: String): PlanExerciseEntity? = c.repo.removePlanExercise(id)
     fun restorePlanExercise(pe: PlanExerciseEntity) = viewModelScope.launch { c.repo.restorePlanExercise(pe) }
 
-    suspend fun startSession(planId: String): String = c.repo.startSession(planId)
+    /** Wiedereinstieg prüfen (SPEC 9.6): laufende Stufen fortsetzen oder bei langer Pause fragen. */
+    suspend fun decideStart(): StartDecision {
+        val s = c.settings.current()
+        if (s.comebackQueue.isNotEmpty()) {
+            val total = TrainingMath.comebackFactors(s.comebackDaysOff).size.coerceAtLeast(s.comebackQueue.size + 1)
+            val stage = total - s.comebackQueue.size + 1
+            return StartDecision.Go(Comeback(stage, s.comebackQueue.first(), s.comebackDaysOff))
+        }
+        val days = c.repo.daysSinceLastTraining() ?: return StartDecision.Go(null)
+        if (!s.on(Feature.COMEBACK_OFFER) || days < s.level(Level.COMEBACK_DAYS)) return StartDecision.Go(null)
+        val factors = TrainingMath.comebackFactors(days).ifEmpty { listOf(0.85) }
+        return StartDecision.Ask(days, factors)
+    }
+
+    suspend fun startSession(planId: String, comeback: Comeback?): String {
+        val s = c.settings.current()
+        if (comeback != null) {
+            // verbrauchte Stufe aus der Warteschlange entfernen bzw. neue Warteschlange anlegen
+            val queue = if (s.comebackQueue.isNotEmpty()) s.comebackQueue.drop(1)
+            else TrainingMath.comebackFactors(comeback.daysOff).ifEmpty { listOf(0.85) }.drop(1)
+            c.settings.setComebackQueue(queue, comeback.daysOff)
+        }
+        return c.repo.startSession(planId, comeback)
+    }
+
+    fun declineComeback() = viewModelScope.launch { c.settings.setComebackQueue(emptyList(), 0) }
+
     suspend fun endCycle(studioId: String): CycleEntity? = c.repo.endCycle(studioId)
+
+    companion object {
+        val MAJOR = listOf("chest", "lats", "middle back", "shoulders", "quadriceps", "hamstrings", "glutes", "biceps", "triceps")
+    }
 }

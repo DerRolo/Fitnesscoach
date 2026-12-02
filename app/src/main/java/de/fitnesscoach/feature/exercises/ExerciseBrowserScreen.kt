@@ -69,7 +69,7 @@ import kotlinx.coroutines.launch
 import java.text.Normalizer
 
 /** BROWSE = Reiter Übungen; die anderen = Auswahl für Plan/Training (SPEC 5.4). */
-enum class PickerMode { BROWSE, PLAN_ADD, PLAN_REPLACE, SESSION_ADD, SESSION_REPLACE }
+enum class PickerMode { BROWSE, PLAN_ADD, PLAN_REPLACE, SESSION_ADD, SESSION_REPLACE, PICK_COMPARE }
 
 private fun norm(s: String): String = Normalizer.normalize(
     s.lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss"), Normalizer.Form.NFD,
@@ -94,7 +94,16 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
     var query by rememberSaveable { mutableStateOf("") }
     var muscles by remember { mutableStateOf(setOf<String>()) }
     var equipment by remember { mutableStateOf(setOf<String>()) }
-    var filterSheet by remember { mutableStateOf<String?>(null) } // "muscle" | "equipment"
+    var filterSheet by remember { mutableStateOf<String?>(null) } // "muscle" | "equipment" | "more"
+    var more by remember { mutableStateOf(setOf<String>()) }
+    val favorites by container.repo.dao.favorites().collectAsStateWithLifecycle(initialValue = emptyList())
+    val favSet = remember(favorites) { favorites.toSet() }
+    val settingsNow = LocalSettings.current
+    var studioEq by remember { mutableStateOf<Set<String>>(emptySet()) }
+    androidx.compose.runtime.LaunchedEffect(settingsNow.activeStudioId) {
+        val st = settingsNow.activeStudioId?.let { container.repo.dao.studio(it) } ?: container.repo.dao.studiosOnce().firstOrNull()
+        studioEq = st?.equipment.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
     val isReplace = mode == PickerMode.PLAN_REPLACE || mode == PickerMode.SESSION_REPLACE
     var similarTab by rememberSaveable { mutableStateOf(if (isReplace) 0 else 1) }
 
@@ -109,13 +118,22 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
     }
     val current = currentId?.let { catalog.get(it) }
 
-    val filtered = remember(all, query, muscles, equipment, similarTab, current, lang, usageMap) {
+    val filtered = remember(all, query, muscles, equipment, more, favSet, studioEq, similarTab, current, lang, usageMap) {
         val q = norm(query)
         var list = all.filter { e ->
             (q.isEmpty() || norm(e.nameDe).contains(q) || norm(e.nameEn).contains(q)) &&
                 (muscles.isEmpty() || e.primary.any { it in muscles }) &&
-                (equipment.isEmpty() || (e.equipment ?: "other") in equipment)
+                (equipment.isEmpty() || (e.equipment ?: "other") in equipment) &&
+                ("fav" !in more || e.id in favSet) &&
+                ("custom" !in more || e.custom) &&
+                ("compound" !in more || e.mechanic == "compound") &&
+                ("isolation" !in more || e.mechanic == "isolation") &&
+                ("beginner" !in more || e.level == "beginner") &&
+                ("strength" !in more || e.category == "strength" || e.category == "powerlifting") &&
+                ("stretching" !in more || e.category == "stretching") &&
+                ("studio" !in more || studioEq.isEmpty() || (e.equipment ?: "other") in studioEq || e.equipment == "body only")
         }
+        if ("fav_first" in more) list = list.sortedByDescending { it.id in favSet }
         if (isReplace && similarTab == 0 && current != null) {
             val target1 = current.primary.toSet()
             list = list.filter { it.id != current.id && it.primary.any { p -> p in target1 } }
@@ -149,6 +167,7 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
                 PickerMode.PLAN_REPLACE -> repo.replacePlanExercise(target, e.id)
                 PickerMode.SESSION_ADD -> repo.addExerciseToSession(target, e.id)
                 PickerMode.SESSION_REPLACE -> repo.replaceSessionExercise(target, e.id)
+                PickerMode.PICK_COMPARE -> nav.previousBackStackEntry?.savedStateHandle?.set("compareId", e.id)
             }
             nav.popBackStack()
         }
@@ -158,6 +177,7 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
         val title = when (mode) {
             PickerMode.BROWSE -> stringResource(R.string.tab_exercises)
             PickerMode.PLAN_ADD, PickerMode.SESSION_ADD -> stringResource(R.string.add_exercise)
+            PickerMode.PICK_COMPARE -> stringResource(R.string.compare_exercise)
             else -> stringResource(R.string.swap_exercise)
         }
         val createBtn: @Composable () -> Unit = {
@@ -197,6 +217,7 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
         Row(Modifier.padding(horizontal = Dim.pad, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FilterPill(stringResource(R.string.muscle) + if (muscles.isNotEmpty()) " (${muscles.size})" else "", muscles.isNotEmpty()) { filterSheet = "muscle" }
             FilterPill(stringResource(R.string.equipment) + if (equipment.isNotEmpty()) " (${equipment.size})" else "", equipment.isNotEmpty()) { filterSheet = "equipment" }
+            FilterPill(stringResource(R.string.more_filters) + if (more.isNotEmpty()) " (${more.size})" else "", more.isNotEmpty()) { filterSheet = "more" }
         }
         if (current != null) {
             DashedBox(Modifier.padding(horizontal = Dim.pad)) {
@@ -226,7 +247,10 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
                     is Row2.Header -> Text(r.letter, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = c.text, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
                     is Row2.Item -> ExerciseRow(
                         r.ex, catalog, lang, imageSize = 72.dp,
-                        trailing = { usageMap[r.ex.id]?.let { Text("$it", color = c.textDim, fontSize = 18.sp, modifier = Modifier.padding(end = 8.dp)) } },
+                        trailing = {
+                            if (r.ex.id in favSet) Text("★", color = c.accent, fontSize = 20.sp, modifier = Modifier.padding(end = 6.dp))
+                            usageMap[r.ex.id]?.let { Text("$it", color = c.textDim, fontSize = 18.sp, modifier = Modifier.padding(end = 8.dp)) }
+                        },
                         onClick = { pick(r.ex) },
                     )
                 }
@@ -245,6 +269,20 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
             title = stringResource(R.string.equipment), keys = ExerciseCatalog.EQUIPMENT, selected = equipment,
             label = { Labels.equipment(it) }, icon = { k -> EquipmentIcon(k) },
             onApply = { equipment = it; filterSheet = null }, onDismiss = { filterSheet = null },
+        )
+        "more" -> FilterGridSheet(
+            title = stringResource(R.string.more_filters),
+            keys = listOf("fav", "custom", "studio", "compound", "isolation", "beginner", "strength", "stretching"),
+            selected = more,
+            label = { k ->
+                stringResource(when (k) {
+                    "fav" -> R.string.favorites; "custom" -> R.string.custom_exercises; "studio" -> R.string.in_my_studio
+                    "compound" -> R.string.compound; "isolation" -> R.string.isolation; "beginner" -> R.string.level_beginner
+                    "strength" -> R.string.cat_strength; else -> R.string.cat_stretching
+                })
+            },
+            icon = { k -> Text(when (k) { "fav" -> "★"; "custom" -> "✎"; "studio" -> "⌂"; "compound" -> "⧉"; "isolation" -> "◎"; "beginner" -> "①"; "strength" -> "▲"; else -> "∿" }, fontSize = 30.sp, color = c.accent) },
+            onApply = { more = it; filterSheet = null }, onDismiss = { filterSheet = null },
         )
     }
 }

@@ -155,7 +155,7 @@ interface FitnessDao {
 
     /** Arbeitssätze der Übung aus abgeschlossenen Trainings (ohne Testsätze), neueste zuerst. */
     @Query(
-        """SELECT ss.id AS sessionId, ss.startedAt AS startedAt, s.reps AS reps, s.weightKg AS weightKg, s.rir AS rir
+        """SELECT ss.id AS sessionId, ss.startedAt AS startedAt, s.reps AS reps, s.weightKg AS weightKg, s.rir AS rir, ss.comeback AS comeback
            FROM set_entry s
            JOIN session_exercise e ON s.sessionExerciseId = e.id
            JOIN session ss ON e.sessionId = ss.id
@@ -222,6 +222,119 @@ interface FitnessDao {
     fun notesForStudio(studioId: String): Flow<List<ExerciseNoteEntity>>
 
     @Upsert suspend fun upsertNote(n: ExerciseNoteEntity)
+
+    // ---------- Vorbelegung (Plan-Übung / Übung), optional nur normale Trainings ----------
+    @Query(
+        """SELECT s.* FROM set_entry s WHERE s.sessionExerciseId = (
+              SELECT e.id FROM session_exercise e JOIN session ss ON e.sessionId = ss.id
+              WHERE e.planExerciseId = :planExerciseId AND ss.status = 'FINISHED' AND (:normalOnly = 0 OR ss.comeback = 0)
+              ORDER BY ss.startedAt DESC LIMIT 1 OFFSET :offset)
+           ORDER BY s.idx"""
+    )
+    suspend fun setsForPlanExerciseNth(planExerciseId: String, normalOnly: Int, offset: Int): List<SetEntity>
+
+    @Query(
+        """SELECT s.* FROM set_entry s WHERE s.sessionExerciseId = (
+              SELECT e.id FROM session_exercise e JOIN session ss ON e.sessionId = ss.id
+              WHERE e.exerciseId = :exerciseId AND ss.status = 'FINISHED' AND (:normalOnly = 0 OR ss.comeback = 0)
+              ORDER BY ss.startedAt DESC LIMIT 1 OFFSET :offset)
+           ORDER BY s.idx"""
+    )
+    suspend fun setsForExerciseNth(exerciseId: String, normalOnly: Int, offset: Int): List<SetEntity>
+
+    @Query(
+        """SELECT ss.* FROM session ss JOIN session_exercise e ON e.sessionId = ss.id
+           WHERE e.exerciseId = :exerciseId AND ss.status = 'FINISHED' ORDER BY ss.startedAt DESC LIMIT 1"""
+    )
+    suspend fun lastSessionWithExercise(exerciseId: String): SessionEntity?
+
+    @Query("SELECT * FROM session WHERE planId = :planId AND status = 'FINISHED' ORDER BY startedAt DESC LIMIT :n")
+    suspend fun lastSessionsOfPlan(planId: String, n: Int): List<SessionEntity>
+
+    @Query("SELECT * FROM session WHERE status = 'FINISHED' ORDER BY startedAt DESC")
+    suspend fun finishedSessionsOnce(): List<SessionEntity>
+
+    /** Alle abgeschlossenen Arbeitssätze (für Auswertung). */
+    @Query(
+        """SELECT ss.id AS sessionId, ss.startedAt AS startedAt, e.exerciseId AS exerciseId, s.reps AS reps,
+                  s.weightKg AS weightKg, s.rir AS rir, ss.comeback AS comeback
+           FROM set_entry s JOIN session_exercise e ON s.sessionExerciseId = e.id JOIN session ss ON e.sessionId = ss.id
+           WHERE ss.status = 'FINISHED' AND s.done = 1 AND s.isWarmup = 0 AND e.isTest = 0
+           ORDER BY ss.startedAt"""
+    )
+    fun statSets(): Flow<List<StatSet>>
+
+    @Query(
+        """SELECT e.exerciseId AS exerciseId, e.sessionId AS sessionId, s.doneAt AS doneAt
+           FROM set_entry s JOIN session_exercise e ON s.sessionExerciseId = e.id JOIN session ss ON e.sessionId = ss.id
+           WHERE ss.status = 'FINISHED' AND s.done = 1 AND s.doneAt IS NOT NULL
+           ORDER BY e.sessionId, s.doneAt"""
+    )
+    suspend fun doneSetTimes(): List<DoneSetTime>
+
+    // ---------- Körpergewicht ----------
+    @Query("SELECT * FROM bodyweight ORDER BY dateMs") fun bodyweight(): Flow<List<BodyweightEntity>>
+    @Upsert suspend fun upsertBodyweight(b: BodyweightEntity)
+    @Query("DELETE FROM bodyweight WHERE id = :id") suspend fun deleteBodyweight(id: String)
+
+    // ---------- Gerätestufen ----------
+    @Query("SELECT * FROM device_scale WHERE studioId = :studioId AND exerciseId = :exerciseId")
+    suspend fun deviceScale(studioId: String, exerciseId: String): DeviceScaleEntity?
+    @Upsert suspend fun upsertDeviceScale(d: DeviceScaleEntity)
+
+    // ---------- Favoriten ----------
+    @Query("SELECT exerciseId FROM favorite") fun favorites(): Flow<List<String>>
+    @Upsert suspend fun upsertFavorite(f: FavoriteEntity)
+    @Query("DELETE FROM favorite WHERE exerciseId = :id") suspend fun deleteFavorite(id: String)
+
+    // ---------- Export / Sync ----------
+    @Query("SELECT * FROM studio") suspend fun allStudios(): List<StudioEntity>
+    @Query("SELECT * FROM plan") suspend fun allPlans(): List<PlanEntity>
+    @Query("SELECT * FROM plan_exercise") suspend fun allPlanExercises(): List<PlanExerciseEntity>
+    @Query("SELECT * FROM cycle") suspend fun allCycles(): List<CycleEntity>
+    @Query("SELECT * FROM session") suspend fun allSessions(): List<SessionEntity>
+    @Query("SELECT * FROM session_exercise") suspend fun allSessionExercises(): List<SessionExerciseEntity>
+    @Query("SELECT * FROM set_entry") suspend fun allSets(): List<SetEntity>
+    @Query("SELECT * FROM custom_exercise") suspend fun allCustom(): List<CustomExerciseEntity>
+    @Query("SELECT * FROM exercise_note") suspend fun allNotes(): List<ExerciseNoteEntity>
+    @Query("SELECT * FROM bodyweight") suspend fun allBodyweight(): List<BodyweightEntity>
+    @Query("SELECT * FROM device_scale") suspend fun allDeviceScales(): List<DeviceScaleEntity>
+    @Query("SELECT * FROM favorite") suspend fun allFavorites(): List<FavoriteEntity>
+
+    @Upsert suspend fun upsertStudios(l: List<StudioEntity>)
+    @Upsert suspend fun upsertPlans(l: List<PlanEntity>)
+    @Upsert suspend fun upsertPlanExercises(l: List<PlanExerciseEntity>)
+    @Upsert suspend fun upsertCycles(l: List<CycleEntity>)
+    @Upsert suspend fun upsertSessions(l: List<SessionEntity>)
+    @Upsert suspend fun upsertSessionExercises(l: List<SessionExerciseEntity>)
+    @Upsert suspend fun upsertCustoms(l: List<CustomExerciseEntity>)
+    @Upsert suspend fun upsertNotes(l: List<ExerciseNoteEntity>)
+    @Upsert suspend fun upsertBodyweights(l: List<BodyweightEntity>)
+    @Upsert suspend fun upsertDeviceScales(l: List<DeviceScaleEntity>)
+    @Upsert suspend fun upsertFavorites(l: List<FavoriteEntity>)
+
+    @Query("DELETE FROM studio") suspend fun clearStudios()
+    @Query("DELETE FROM plan") suspend fun clearPlans()
+    @Query("DELETE FROM plan_exercise") suspend fun clearPlanExercises()
+    @Query("DELETE FROM cycle") suspend fun clearCycles()
+    @Query("DELETE FROM session") suspend fun clearSessions()
+    @Query("DELETE FROM session_exercise") suspend fun clearSessionExercises()
+    @Query("DELETE FROM set_entry") suspend fun clearSets()
+    @Query("DELETE FROM custom_exercise") suspend fun clearCustom()
+    @Query("DELETE FROM exercise_note") suspend fun clearNotes()
+    @Query("DELETE FROM bodyweight") suspend fun clearBodyweight()
+    @Query("DELETE FROM device_scale") suspend fun clearDeviceScales()
+    @Query("DELETE FROM favorite") suspend fun clearFavorites()
 }
+
+data class StatSet(
+    val sessionId: String,
+    val startedAt: Long,
+    val exerciseId: String,
+    val reps: Int,
+    val weightKg: Double,
+    val rir: Int?,
+    val comeback: Int,
+)
 
 data class ExerciseWeight(val exerciseId: String, val weightKg: Double)

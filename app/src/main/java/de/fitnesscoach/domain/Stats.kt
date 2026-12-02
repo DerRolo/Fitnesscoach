@@ -7,7 +7,7 @@ data class ExerciseResult(
     val plannedSets: Int,
 )
 
-enum class RecordType { WEIGHT, E1RM, VOLUME }
+enum class RecordType { WEIGHT, E1RM, REPS, VOLUME }
 
 data class RecordHit(val exerciseId: String, val type: RecordType, val value: Double)
 
@@ -32,6 +32,14 @@ object Stats {
             val pastFlat = past.flatten()
             val maxW = r.doneSets.maxOf { it.kg }
             if (maxW > 0 && maxW > (pastFlat.maxOfOrNull { it.kg } ?: 0.0)) records += RecordHit(r.exerciseId, RecordType.WEIGHT, maxW)
+            // meiste Wdh. bei gleichem oder höherem Gewicht als bisher
+            val bestRepSet = r.doneSets.maxByOrNull { it.reps }
+            if (bestRepSet != null && records.none { it.exerciseId == r.exerciseId }) {
+                val pastBestReps = pastFlat.filter { it.kg >= bestRepSet.kg - 0.01 }.maxOfOrNull { it.reps } ?: 0
+                if (pastFlat.any { it.kg >= bestRepSet.kg - 0.01 } && bestRepSet.reps > pastBestReps) {
+                    records += RecordHit(r.exerciseId, RecordType.REPS, bestRepSet.reps.toDouble())
+                }
+            }
             val e1 = r.doneSets.mapNotNull { TrainingMath.e1rm(it.kg, it.reps, it.rir) }.maxOrNull()
             val pastE1 = pastFlat.mapNotNull { TrainingMath.e1rm(it.kg, it.reps, it.rir) }.maxOrNull() ?: 0.0
             if (e1 != null && e1 > pastE1 + 0.01 && records.none { it.exerciseId == r.exerciseId }) records += RecordHit(r.exerciseId, RecordType.E1RM, e1)

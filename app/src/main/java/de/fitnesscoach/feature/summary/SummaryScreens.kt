@@ -17,6 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Scale
@@ -80,8 +83,17 @@ fun SummaryScreen(nav: NavHostController, sessionId: String, fresh: Boolean) {
     val cheers = stringArrayResource(R.array.cheers)
     val cheer = remember(sessionId) { cheers.random() }
 
+    var askDelete by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Column(Modifier.fillMaxSize()) {
-        if (!fresh) ScreenHeader(session?.planName ?: "", onBack = { nav.popBackStack() })
+        if (!fresh) ScreenHeader(session?.planName ?: "", onBack = { nav.popBackStack() }) {
+            androidx.compose.material3.IconButton(onClick = {
+                scope.launch {
+                    container.repo.dao.sessionExercisesOnce(sessionId).firstOrNull()?.let { nav.navigate(Routes.exercise(sessionId, it.id)) }
+                }
+            }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit), tint = c.accent) }
+            androidx.compose.material3.IconButton(onClick = { askDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete), tint = c.danger) }
+        }
         val s = stats ?: return@Column
         LockedLazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (fresh) item {
@@ -96,6 +108,9 @@ fun SummaryScreen(nav: NavHostController, sessionId: String, fresh: Boolean) {
             } else item {
                 session?.let { Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it.startedAt)), color = c.accent, fontWeight = FontWeight.Bold) }
             }
+            if ((session?.comeback ?: 0) > 0) item {
+                Text("↺ " + stringResource(R.string.comeback_label), color = c.accent, fontWeight = FontWeight.Bold)
+            }
             item { StatsGrid(s, lang) }
             if (fresh) item {
                 BigTile(Icons.Filled.LocalFireDepartment, stringResource(R.string.streak_weeks, streak.weeks), stringResource(R.string.week_secured), Color(0xFFFF8A00))
@@ -107,6 +122,10 @@ fun SummaryScreen(nav: NavHostController, sessionId: String, fresh: Boolean) {
             }
         }
     }
+    if (askDelete) DeleteSessionDialog(
+        onConfirm = { askDelete = false; scope.launch { container.repo.deleteSession(sessionId); nav.popBackStack() } },
+        onDismiss = { askDelete = false },
+    )
 }
 
 @Composable
@@ -137,11 +156,14 @@ private fun RecordList(records: List<RecordHit>, lang: String) {
                 Column(Modifier.weight(1f)) {
                     Text(catalog.get(r.exerciseId)?.name(lang) ?: r.exerciseId, color = c.text, fontWeight = FontWeight.Bold)
                     Text(
-                        stringResource(when (r.type) { RecordType.WEIGHT -> R.string.record_weight; RecordType.E1RM -> R.string.record_e1rm; RecordType.VOLUME -> R.string.record_volume }),
+                        stringResource(when (r.type) {
+                            RecordType.WEIGHT -> R.string.record_weight; RecordType.E1RM -> R.string.record_e1rm
+                            RecordType.VOLUME -> R.string.record_volume; RecordType.REPS -> R.string.record_reps
+                        }),
                         color = c.textDim,
                     )
                 }
-                Text("${Fmt.num(r.value, lang)} kg", color = c.positive, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(if (r.type == RecordType.REPS) "${r.value.toInt()} ×" else "${Fmt.num(r.value, lang)} kg", color = c.positive, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
         }
     }
@@ -158,6 +180,15 @@ private fun BigTile(icon: ImageVector, value: String, label: String, tint: Color
             Text(label, color = c.textDim, fontSize = 15.sp)
         }
     }
+}
+
+@Composable
+private fun DeleteSessionDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    de.fitnesscoach.core.designsystem.ConfirmDialog(
+        title = stringResource(R.string.delete_training_q), text = stringResource(R.string.delete_training_text),
+        confirm = stringResource(R.string.delete), dismiss = stringResource(R.string.cancel), danger = true,
+        onConfirm = onConfirm, onDismiss = onDismiss,
+    )
 }
 
 /** Wochen-Zusammenfassung nach „Trainingswoche beenden“ (SPEC 4.3). */
@@ -209,7 +240,10 @@ fun CycleSummaryScreen(nav: NavHostController, cycleId: String) {
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton(stringResource(R.string.start_new_week)) { nav.popBackStack(Routes.MAIN, false) }
                 Spacer(Modifier.height(10.dp))
-                de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.adjust_plan), Modifier.fillMaxWidth()) { nav.popBackStack(Routes.MAIN, false) }
+                de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.adjust_plan), Modifier.fillMaxWidth()) {
+                    d.sessions.firstOrNull()?.studioId?.let { sid -> nav.navigate(Routes.adjust(sid, cycleId)) { popUpTo(Routes.MAIN) } }
+                        ?: nav.popBackStack(Routes.MAIN, false)
+                }
             }
         }
     }

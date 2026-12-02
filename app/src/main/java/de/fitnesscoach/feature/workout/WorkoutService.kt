@@ -39,6 +39,19 @@ class WorkoutService : LifecycleService() {
     private var getReadyPlayedFor: Long? = null
     private var endPlayedFor: Long? = null
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_ADD -> container.restTimer.add(15)
+            ACTION_SKIP -> container.restTimer.skip()
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun action(act: String, req: Int): PendingIntent = PendingIntent.getService(
+        this, req, Intent(this, WorkoutService::class.java).setAction(act),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     override fun onCreate() {
         super.onCreate()
         createChannels(this)
@@ -133,6 +146,8 @@ class WorkoutService : LifecycleService() {
             .setContentIntent(openIntent())
         if (countdownTo != null) {
             b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(countdownTo).setShowWhen(true)
+                .addAction(0, "+15 s", action(ACTION_ADD, 11))
+                .addAction(0, getString(R.string.skip), action(ACTION_SKIP, 12))
         } else if (countUpFrom != null) {
             b.setUsesChronometer(true).setWhen(countUpFrom).setShowWhen(true)
         }
@@ -144,6 +159,8 @@ class WorkoutService : LifecycleService() {
         private const val NOTIF_ALERT_ID = 1002
         const val CHANNEL_WORKOUT = "workout"
         const val CHANNEL_ALERT = "rest_end"
+        const val ACTION_ADD = "de.fitnesscoach.REST_ADD"
+        const val ACTION_SKIP = "de.fitnesscoach.REST_SKIP"
 
         fun createChannels(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)

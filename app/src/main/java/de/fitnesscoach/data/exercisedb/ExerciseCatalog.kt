@@ -49,6 +49,10 @@ data class Exercise(
     val instructionsEn: List<String>,
     val instructionsDe: List<String>,
     val custom: Boolean = false,
+    /** eigenes Foto (absoluter Pfad) */
+    val customImage: String? = null,
+    val compareId: String? = null,
+    val showImage: Boolean = true,
 ) {
     fun name(lang: String) = if (lang == "de") nameDe.ifBlank { nameEn } else nameEn.ifBlank { nameDe }
     fun instructions(lang: String) = if (lang == "de" && instructionsDe.isNotEmpty()) instructionsDe else instructionsEn.ifEmpty { instructionsDe }
@@ -59,7 +63,10 @@ class ExerciseCatalog(private val context: Context, customFlow: Flow<List<Custom
     private val scope = CoroutineScope(Dispatchers.Default)
     private val builtIn = MutableStateFlow<List<Exercise>>(emptyList())
 
-    val all: StateFlow<List<Exercise>> = combine(builtIn, customFlow) { b, c -> b + c.map { it.toExercise() } }
+    val all: StateFlow<List<Exercise>> = combine(builtIn, customFlow) { b, c ->
+        val byIdB = b.associateBy { it.id }
+        b + c.map { it.toExercise(it.compareId?.let { id -> byIdB[id] }) }
+    }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private var byId: Map<String, Exercise> = emptyMap()
@@ -93,6 +100,7 @@ class ExerciseCatalog(private val context: Context, customFlow: Flow<List<Custom
     // ---------- Bilder ----------
     fun imageDir(): File = File(context.filesDir, "exercise_images")
     fun imageFile(relPath: String): File = File(imageDir(), relPath)
+    fun customImageDir(): File = File(context.filesDir, "custom_images").apply { mkdirs() }
     fun allImagePaths(): List<String> = builtIn.value.flatMap { it.images }
     fun imagesComplete(): Boolean {
         val paths = allImagePaths()
@@ -112,13 +120,17 @@ class ExerciseCatalog(private val context: Context, customFlow: Flow<List<Custom
     }
 }
 
-private fun CustomExerciseEntity.toExercise() = Exercise(
-    id = id, nameEn = nameEn, nameDe = nameDe, force = null, level = null, mechanic = mechanic,
+private fun CustomExerciseEntity.toExercise(compare: Exercise?) = Exercise(
+    id = id, nameEn = nameEn, nameDe = nameDe, mechanic = mechanic ?: compare?.mechanic,
     equipment = equipment,
     primary = primaryMuscles.split(',').map { it.trim() }.filter { it.isNotEmpty() },
     secondary = secondaryMuscles.split(',').map { it.trim() }.filter { it.isNotEmpty() },
-    category = category, images = emptyList(),
+    category = category, images = if (showImage && imagePath == null) compare?.images.orEmpty() else emptyList(),
     instructionsEn = instructions.lines().filter { it.isNotBlank() },
     instructionsDe = instructions.lines().filter { it.isNotBlank() },
     custom = true,
+    customImage = if (showImage) imagePath else null,
+    compareId = compareId,
+    showImage = showImage,
+    force = compare?.force, level = compare?.level,
 )

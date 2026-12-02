@@ -7,6 +7,7 @@ import de.fitnesscoach.core.settings.Feature
 import de.fitnesscoach.data.TrainingRepository
 import de.fitnesscoach.data.db.SessionEntity
 import de.fitnesscoach.data.db.SessionExerciseEntity
+import de.fitnesscoach.data.db.SessionStatus
 import de.fitnesscoach.data.db.SetEntity
 import de.fitnesscoach.data.exercisedb.Exercise
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,20 +41,33 @@ class WorkoutViewModel(private val c: AppContainer, val sessionId: String) : Vie
     suspend fun remove(seId: String): TrainingRepository.RemovedSessionExercise? = repo.removeSessionExercise(seId)
     fun restore(r: TrainingRepository.RemovedSessionExercise) = viewModelScope.launch { repo.restoreSessionExercise(r) }
 
-    fun addSet(seId: String) = viewModelScope.launch { repo.addSet(seId) }
-    fun removeLastSet(seId: String) = viewModelScope.launch { repo.removeLastSet(seId) }
-    fun removeSet(setId: String) = viewModelScope.launch { repo.removeSet(setId) }
-    fun addWarmup(seId: String) = viewModelScope.launch { repo.addWarmupSet(seId) }
-    fun reps(setId: String, v: Int) = viewModelScope.launch { repo.updateSetReps(setId, v) }
-    fun weight(setId: String, raw: Double, unit: String) = viewModelScope.launch { repo.updateSetWeight(setId, raw, unit) }
-    fun rir(setId: String, v: Int?) = viewModelScope.launch { repo.updateSetRir(setId, v) }
-    fun unit(seId: String, unit: String) = viewModelScope.launch { repo.setExerciseUnit(seId, unit) }
-    fun rest(seId: String, sec: Int) = viewModelScope.launch { repo.setExerciseRest(seId, sec) }
-    fun repRange(seId: String, min: Int, max: Int) = viewModelScope.launch { repo.setExerciseRepRange(seId, min, max) }
+    /** Änderung ausführen; im abgeschlossenen Training (Historie bearbeiten) updatedAt für den Sync erhöhen. */
+    private fun edit(block: suspend () -> Unit) = viewModelScope.launch {
+        block()
+        if (state.value.session?.status == SessionStatus.FINISHED) repo.touchSession(sessionId)
+    }
+
+    fun addSet(seId: String) = edit { repo.addSet(seId) }
+    fun removeLastSet(seId: String) = edit { repo.removeLastSet(seId) }
+    fun removeSet(setId: String) = edit { repo.removeSet(setId) }
+    fun addWarmup(seId: String) = edit { repo.addWarmupSet(seId) }
+    fun reps(setId: String, v: Int) = edit { repo.updateSetReps(setId, v) }
+    fun weight(setId: String, raw: Double, unit: String) = edit { repo.updateSetWeight(setId, raw, unit) }
+    fun rir(setId: String, v: Int?) = edit { repo.updateSetRir(setId, v) }
+    fun unit(seId: String, unit: String) = edit { repo.setExerciseUnit(seId, unit) }
+    fun rest(seId: String, sec: Int) = edit { repo.setExerciseRest(seId, sec) }
+    fun repRange(seId: String, min: Int, max: Int) = edit { repo.setExerciseRepRange(seId, min, max) }
+    fun weightHint(seId: String, hint: String) = edit { repo.setWeightHint(seId, hint) }
+    fun saveScale(studioId: String, exerciseId: String, seId: String, start: Double, step: Double, table: Map<Int, Double>) = edit {
+        repo.saveDeviceScale(studioId, exerciseId, start, step, table)
+        repo.recalcLevels(seId)
+    }
+    suspend fun scale(studioId: String, exerciseId: String) = repo.scaleFor(studioId, exerciseId)
 
     /** Satz abhaken → Pausentimer starten (falls aktiviert). */
     fun toggleDone(set: SetEntity, onDone: () -> Unit = {}) = viewModelScope.launch {
         val rest = repo.setDone(set.id, !set.done)
+        if (state.value.session?.status == SessionStatus.FINISHED) repo.touchSession(sessionId)
         if (rest != null) {
             if (c.settings.current().on(Feature.AUTO_REST) && rest > 0) c.restTimer.start(rest)
             onDone()
@@ -61,6 +75,12 @@ class WorkoutViewModel(private val c: AppContainer, val sessionId: String) : Vie
     }
 
     suspend fun pause() { repo.pause(sessionId); c.restTimer.skip() }
-    suspend fun finish() { repo.finish(sessionId); c.restTimer.skip() }
+    suspend fun finish() {
+        repo.finish(sessionId)
+        c.restTimer.skip()
+        runCatching { c.backups.create() } // automatische Sicherung nach jedem Training
+        c.sync.schedule(0)
+    }
     suspend fun discard() { repo.discard(sessionId); c.restTimer.skip() }
+    suspend fun delete() { repo.deleteSession(sessionId) }
 }

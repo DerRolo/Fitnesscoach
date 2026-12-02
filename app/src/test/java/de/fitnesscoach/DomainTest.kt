@@ -53,3 +53,35 @@ class DomainTest {
         assertEquals(false, s.currentWeekDone)
     }
 }
+
+class Domain2Test {
+    @Test fun deviceScaleTableAndLinear() {
+        val t = de.fitnesscoach.domain.DeviceScale.parse("1:10;5:30")
+        assertEquals(10.0, de.fitnesscoach.domain.DeviceScale.kgFor(1.0, 0.0, 5.0, t), 1e-9)
+        assertEquals(20.0, de.fitnesscoach.domain.DeviceScale.kgFor(3.0, 0.0, 5.0, t), 1e-9)
+        assertEquals(35.0, de.fitnesscoach.domain.DeviceScale.kgFor(7.0, 0.0, 5.0, emptyMap()), 1e-9)
+    }
+
+    @Test fun comebackFactors() {
+        assertEquals(listOf(0.8, 0.9), TrainingMath.comebackFactors(14))
+        assertEquals(3, TrainingMath.comebackFactors(60).size)
+        assertTrue(TrainingMath.comebackFactors(10).isEmpty())
+    }
+
+    @Test fun stepsParse() {
+        assertEquals(1.25, TrainingMath.stepFor("barbell", "barbell=1.25;dumbbell=2"), 1e-9)
+        assertEquals(5.0, TrainingMath.stepFor("machine", "barbell=1.25"), 1e-9)
+    }
+
+    @Test fun generatorFillsTime() {
+        val facts = (1..30).map { i ->
+            de.fitnesscoach.domain.ExerciseFacts("e$i", "E$i", if (i % 2 == 0) "compound" else "isolation", "machine",
+                listOf(listOf("chest", "shoulders", "triceps")[i % 3]), "strength", "beginner", true)
+        }
+        val r = de.fitnesscoach.domain.Generator.generate(
+            de.fitnesscoach.domain.GenInput(de.fitnesscoach.domain.PlanType.PUSH, 45, de.fitnesscoach.domain.Goal.HYPERTROPHY, emptySet(), emptyMap(), emptyMap()), facts,
+        )
+        assertTrue(r.size >= 3)
+        assertEquals(r.size, r.map { it.exerciseId }.toSet().size)
+    }
+}

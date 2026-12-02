@@ -47,7 +47,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun ExerciseImage(exercise: Exercise?, catalog: ExerciseCatalog, modifier: Modifier = Modifier, animate: Boolean = false, contentScale: ContentScale = ContentScale.Crop) {
     val c = Fc.colors
-    val images = exercise?.images.orEmpty().map { catalog.imageFile(it) }.filter { it.exists() }
+    val images = (exercise?.customImage?.let { listOf(java.io.File(it)) } ?: exercise?.images.orEmpty().map { catalog.imageFile(it) })
+        .filter { it.exists() }
     Box(modifier.background(if (c.isDark) Color(0xFF2A2A2A) else Color(0xFFE4E7EA)), contentAlignment = Alignment.Center) {
         if (images.isEmpty()) {
             Icon(Icons.Filled.FitnessCenter, null, tint = c.textDim, modifier = Modifier.size(36.dp))

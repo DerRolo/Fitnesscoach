@@ -26,6 +26,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Healing
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import de.fitnesscoach.domain.Goal
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -117,6 +123,19 @@ fun HomeScreen(nav: NavHostController) {
     var studioSheet by remember { mutableStateOf<StudioEntity?>(null) }
     var newStudio by remember { mutableStateOf(false) }
     var confirmEndWeek by remember { mutableStateOf(false) }
+    var comebackAsk by remember { mutableStateOf<Pair<String, StartDecision.Ask>?>(null) }
+    val startPlan: (String) -> Unit = { planId ->
+        scope.launch {
+            when (val d = vm.decideStart()) {
+                is StartDecision.Ask -> comebackAsk = planId to d
+                is StartDecision.Go -> {
+                    val sid = vm.startSession(planId, d.comeback)
+                    WorkoutService.start(context)
+                    nav.navigate(Routes.workout(sid))
+                }
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         // ---------- Kopf: Streak · Sync ----------
@@ -125,8 +144,22 @@ fun HomeScreen(nav: NavHostController) {
             Spacer(Modifier.weight(1f))
             Text(stringResource(R.string.app_name), style = androidx.compose.material3.MaterialTheme.typography.titleLarge, color = c.text)
             Spacer(Modifier.weight(1f))
-            val syncInfo = stringResource(if (settings.dataRepo.isBlank()) R.string.sync_local_only else R.string.sync_coming)
-            SyncDot(SyncState.LOCAL) { scope.launch { snackbar.showSnackbar(syncInfo) } }
+            val sync by container.sync.ui.collectAsStateWithLifecycle()
+            val msgLocal = stringResource(R.string.sync_local_only)
+            val msgOk = stringResource(R.string.sync_ok)
+            val msgPending = stringResource(R.string.sync_pending)
+            SyncDot(sync.state) {
+                scope.launch {
+                    when (sync.state) {
+                        SyncState.LOCAL -> snackbar.showSnackbar(msgLocal)
+                        SyncState.SYNCING -> Unit
+                        else -> {
+                            container.sync.schedule(0)
+                            snackbar.showSnackbar(if (sync.state == SyncState.OK) msgOk else msgPending + (sync.message.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: ""))
+                        }
+                    }
+                }
+            }
         }
         if (!st.loaded) return@Column
 
@@ -180,14 +213,21 @@ fun HomeScreen(nav: NavHostController) {
         key(studio.id) {
             val pageCount = st.plans.size + 1
             val pager = rememberPagerState(initialPage = st.nextIndex.coerceIn(0, pageCount - 1)) { pageCount }
+            // ---------- Vorschlagskarten ----------
+            val cards by vm.cards.collectAsStateWithLifecycle()
+            cards.forEach { card ->
+                SuggestionCardView(card, onDismiss = { vm.dismissCard(card.key) }) {
+                    card.planIndex?.let { idx -> scope.launch { pager.animateScrollToPage(idx.coerceIn(0, pageCount - 1)) } }
+                }
+            }
             HorizontalPager(
                 state = pager, modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 14.dp), pageSpacing = 8.dp,
             ) { page ->
                 if (page < st.plans.size) {
-                    PlanPage(nav, vm, st, st.plans[page], studio)
+                    PlanPage(nav, vm, st, st.plans[page], studio, startPlan)
                 } else {
-                    AddPlanPage(onCreate = { name -> vm.createPlan(studio.id, name) })
+                    AddPlanPage(onCreate = { name -> vm.createPlan(studio.id, name) }, onGenerate = { nav.navigate(Routes.generator(studio.id)) })
                 }
             }
         }
@@ -199,6 +239,26 @@ fun HomeScreen(nav: NavHostController) {
             onConfirm = { vm.createStudio(it); newStudio = false }, onDismiss = { newStudio = false })
     }
     studioSheet?.let { s -> StudioActions(vm, s, st.plans.size, onDone = { studioSheet = null }, onEndWeek = { confirmEndWeek = true }) }
+    comebackAsk?.let { (planId, decision) ->
+        ConfirmDialog(
+            title = stringResource(R.string.comeback_q, decision.daysOff),
+            text = stringResource(R.string.comeback_text, decision.factors.joinToString(" → ") { "${(it * 100).toInt()} %" }),
+            confirm = stringResource(R.string.comeback_yes), dismiss = stringResource(R.string.cancel),
+            onConfirm = {
+                comebackAsk = null
+                scope.launch {
+                    val sid = vm.startSession(planId, de.fitnesscoach.data.Comeback(1, decision.factors.first(), decision.daysOff))
+                    WorkoutService.start(context); nav.navigate(Routes.workout(sid))
+                }
+            },
+            onDismiss = { comebackAsk = null },
+            extra = stringResource(R.string.comeback_no) to {
+                comebackAsk = null
+                vm.declineComeback()
+                scope.launch { val sid = vm.startSession(planId, null); WorkoutService.start(context); nav.navigate(Routes.workout(sid)) }
+            },
+        )
+    }
     if (confirmEndWeek) {
         val studio = st.studio
         ConfirmDialog(
@@ -253,7 +313,7 @@ private fun WeekDots(target: Int, done: Int) {
 }
 
 @Composable
-private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, ui: PlanUi, studio: StudioEntity) {
+private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, ui: PlanUi, studio: StudioEntity, startPlan: (String) -> Unit) {
     val c = Fc.colors
     val container = LocalContainer.current
     val catalog = container.catalog
@@ -301,7 +361,11 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
                         PlanStatus.PAUSED -> stringResource(R.string.status_paused) to ChipTone.ACCENT
                         PlanStatus.FUTURE -> stringResource(R.string.status_future) to ChipTone.NEUTRAL
                     }
-                    StatusChip(chipText, tone)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StatusChip(chipText, tone)
+                        Spacer(Modifier.width(8.dp))
+                        StatusChip(stringResource(goalRes(ui.plan.goal)), ChipTone.NEUTRAL)
+                    }
                     ui.doneSession?.let {
                         Text(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it.startedAt)), color = c.accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                     }
@@ -314,7 +378,8 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val minutes = TrainingMath.estimateMinutes(order.map { it.sets to it.restSec })
+                            val learned by vm.learnedPlanMinutes.collectAsStateWithLifecycle()
+                            val minutes = learned[ui.plan.id] ?: vm.estimateMinutes(ui.copy(exercises = order))
                             val dur = ui.doneSession?.let { Fmt.duration(it.activeMillis) } ?: stringResource(R.string.minutes_short, minutes)
                             InfoTile(Icons.Filled.Timer, dur)
                             InfoTile(Icons.Filled.FitnessCenter, stringResource(R.string.n_sets, order.sumOf { it.sets }))
@@ -378,12 +443,7 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
                     nav.navigate(Routes.workout(active.id))
                 }
                 else -> PrimaryButton(stringResource(R.string.start_training), enabled = order.isNotEmpty(), icon = Icons.Filled.PlayArrow) {
-                    scope.launch {
-                        val sid = vm.startSession(ui.plan.id)
-                        container.settings.setActiveStudio(studio.id)
-                        WorkoutService.start(context)
-                        nav.navigate(Routes.workout(sid))
-                    }
+                    startPlan(ui.plan.id)
                 }
             }
         }
@@ -426,7 +486,7 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
 }
 
 @Composable
-private fun AddPlanPage(onCreate: (String) -> Unit) {
+private fun AddPlanPage(onCreate: (String) -> Unit, onGenerate: () -> Unit) {
     val c = Fc.colors
     var ask by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card).padding(24.dp), contentAlignment = Alignment.Center) {
@@ -434,6 +494,8 @@ private fun AddPlanPage(onCreate: (String) -> Unit) {
             Icon(Icons.Filled.Add, null, tint = c.accent, modifier = Modifier.size(72.dp))
             Spacer(Modifier.height(16.dp))
             PrimaryButton(stringResource(R.string.create_plan)) { ask = true }
+            Spacer(Modifier.height(12.dp))
+            de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.generate_plan), Modifier.fillMaxWidth(), icon = Icons.Filled.AutoAwesome) { onGenerate() }
         }
     }
     if (ask) {
@@ -448,6 +510,7 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
     var copy by remember { mutableStateOf(false) }
     var copyTo by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
+    var goal by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(true) }
     val copySuffix = stringResource(R.string.copy_suffix)
     if (sheet) {
@@ -455,6 +518,7 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
             title = ui.plan.name,
             actions = listOf(
                 SheetAction(stringResource(R.string.rename), Icons.Filled.Edit) { rename = true },
+                SheetAction(stringResource(R.string.goal), Icons.Filled.Flag) { goal = true },
                 SheetAction(stringResource(R.string.copy), Icons.Filled.ContentCopy) { copy = true },
                 SheetAction(stringResource(R.string.copy_to_studio), Icons.Filled.DriveFileMove) { copyTo = true },
                 SheetAction(stringResource(R.string.delete), Icons.Filled.Delete, danger = true) { delete = true },
@@ -480,7 +544,38 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
         confirm = stringResource(R.string.delete), dismiss = stringResource(R.string.cancel), danger = true,
         onConfirm = { vm.archivePlan(ui.plan.id); onDone() }, onDismiss = onDone,
     )
-    if (!sheet && !rename && !copy && !copyTo && !delete) onDone()
+    if (goal) ActionSheet(
+        title = stringResource(R.string.goal),
+        actions = Goal.entries.map { g -> SheetAction(stringResource(goalRes(g.name)), Icons.Filled.Flag) { vm.setPlanGoal(ui.plan.id, g); onDone() } },
+        onDismiss = onDone,
+    )
+    if (!sheet && !rename && !copy && !copyTo && !delete && !goal) onDone()
+}
+
+fun goalRes(goal: String): Int = when (goal) {
+    "STRENGTH" -> R.string.goal_strength
+    "ENDURANCE" -> R.string.goal_endurance
+    else -> R.string.goal_hypertrophy
+}
+
+@Composable
+private fun SuggestionCardView(card: SuggestionCard, onDismiss: () -> Unit, onClick: () -> Unit) {
+    val c = Fc.colors
+    val (icon, text) = when (card.kind) {
+        CardKind.COMEBACK -> Icons.Filled.Healing to stringResource(R.string.card_comeback, card.number)
+        CardKind.STREAK -> Icons.Filled.LocalFireDepartment to stringResource(R.string.card_streak, card.number)
+        CardKind.MUSCLE -> Icons.Filled.Accessibility to stringResource(R.string.card_muscle, de.fitnesscoach.core.designsystem.Labels.muscle(card.muscle ?: ""), card.number)
+    }
+    SwipeRow(Modifier.padding(horizontal = Dim.pad, vertical = 4.dp), onRemove = onDismiss) {
+        FcCard(Modifier.fillMaxWidth(), padding = 12.dp, onClick = onClick) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = c.accent, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(text, color = c.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, null, tint = c.textDim) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -488,6 +583,7 @@ private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, on
     var rename by remember { mutableStateOf(false) }
     var copy by remember { mutableStateOf(false) }
     var perWeek by remember { mutableStateOf(false) }
+    var equipment by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(true) }
     val copySuffix = stringResource(R.string.copy_suffix)
@@ -497,6 +593,7 @@ private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, on
             actions = listOf(
                 SheetAction(stringResource(R.string.rename), Icons.Filled.Edit) { rename = true },
                 SheetAction(stringResource(R.string.trainings_per_week), Icons.Filled.EventRepeat) { perWeek = true },
+                SheetAction(stringResource(R.string.studio_equipment), Icons.Filled.FitnessCenter) { equipment = true },
                 SheetAction(stringResource(R.string.copy_studio), Icons.Filled.ContentCopy) { copy = true },
                 SheetAction(stringResource(R.string.end_week_early), Icons.Filled.Flag) { onEndWeek(); onDone() },
                 SheetAction(stringResource(R.string.delete), Icons.Filled.Delete, danger = true) { delete = true },
@@ -518,5 +615,6 @@ private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, on
         confirm = stringResource(R.string.delete), dismiss = stringResource(R.string.cancel), danger = true,
         onConfirm = { vm.archiveStudio(s.id); onDone() }, onDismiss = onDone,
     )
-    if (!sheet && !rename && !copy && !perWeek && !delete) onDone()
+    if (equipment) StudioEquipmentDialog(s, onSave = { eq, steps -> vm.setStudioEquipment(s.id, eq, steps); onDone() }, onDismiss = onDone)
+    if (!sheet && !rename && !copy && !perWeek && !delete && !equipment) onDone()
 }

@@ -43,6 +43,13 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import de.fitnesscoach.domain.TrainingMath
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,9 +146,13 @@ fun ExerciseScreen(nav: NavHostController, sessionId: String, startSeId: String)
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = c.text)
             }
             Spacer(Modifier.width(12.dp))
+            val finished = session.status == de.fitnesscoach.data.db.SessionStatus.FINISHED
             val t = ticker(1000)
-            Text(Fmt.duration(session.elapsed(t)), fontSize = 22.sp, color = c.textDim, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            RestPill(current?.se?.restSec ?: 90)
+            Text(
+                if (finished) DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(session.startedAt)) else Fmt.duration(session.elapsed(t)),
+                fontSize = 22.sp, color = c.textDim, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+            )
+            if (!finished) RestPill(current?.se?.restSec ?: 90)
             IconButton(onClick = { quickSettings = true }, modifier = Modifier.size(52.dp)) {
                 Icon(Icons.Filled.Settings, stringResource(R.string.training_settings), tint = c.text)
             }
@@ -188,6 +199,8 @@ private fun ExercisePage(nav: NavHostController, vm: WorkoutViewModel, item: SeU
     var repDialog by remember { mutableStateOf(false) }
     var restDialog by remember { mutableStateOf(false) }
     var unitSheet by remember { mutableStateOf(false) }
+    var hintSheet by remember { mutableStateOf(false) }
+    var scaleDialog by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<List<HistorySet>?>(null) }
     var noteOpen by remember { mutableStateOf(false) }
     var note by remember(se.exerciseId) { mutableStateOf("") }
@@ -241,7 +254,9 @@ private fun ExercisePage(nav: NavHostController, vm: WorkoutViewModel, item: SeU
                 ActionChip(stringResource(R.string.history), Icons.Filled.BarChart) {
                     scope.launch { history = container.repo.dao.historySets(se.exerciseId, sessionId) }
                 }
-                ActionChip(if (se.inputUnit == "LBS") "lbs" else "kg", Icons.Filled.Scale) { unitSheet = true }
+                ActionChip(stringResource(R.string.progress_chart), Icons.Filled.ShowChart) { nav.navigate(Routes.progressExercise(se.exerciseId)) }
+                ActionChip(unitLabel(se.inputUnit), Icons.Filled.Scale) { unitSheet = true }
+                ActionChip(se.weightHint.ifBlank { stringResource(R.string.weight_hint) }, Icons.Filled.Info, if (se.weightHint.isNotBlank()) c.accent else null) { hintSheet = true }
                 ActionChip(stringResource(R.string.rep_range_short), Icons.Filled.Repeat) { repDialog = true }
                 ActionChip(Fmt.mmss(se.restSec.toLong()), Icons.Filled.Timer) { restDialog = true }
                 ActionChip(stringResource(R.string.warmup), Icons.Filled.LocalFireDepartment) { vm.addWarmup(se.id) }
@@ -262,8 +277,12 @@ private fun ExercisePage(nav: NavHostController, vm: WorkoutViewModel, item: SeU
                     HeaderCell(stringResource(R.string.reps_short), Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     HeaderCell(
-                        (if (se.inputUnit == "LBS") "lbs" else "kg") + if (bodyweight) "+" else "",
-                        Modifier.weight(1.25f), sub = if (bodyweight) stringResource(R.string.extra_weight) else null,
+                        unitLabel(se.inputUnit) + if (bodyweight && se.inputUnit != "LEVEL") "+" else "",
+                        Modifier.weight(1.25f),
+                        sub = listOfNotNull(
+                            if (bodyweight && se.inputUnit != "LEVEL") stringResource(R.string.extra_weight) else null,
+                            se.weightHint.takeIf { it.isNotBlank() }?.let { "($it)" },
+                        ).joinToString(" ").ifBlank { null },
                     )
                     if (settings.on(Feature.RIR_COLUMN)) HeaderCell(stringResource(R.string.rir), Modifier.width(56.dp))
                     Spacer(Modifier.width(56.dp))
@@ -314,10 +333,31 @@ private fun ExercisePage(nav: NavHostController, vm: WorkoutViewModel, item: SeU
         actions = listOf(
             SheetAction("kg", Icons.Filled.Scale) { vm.unit(se.id, "KG") },
             SheetAction("lbs", Icons.Filled.Scale) { vm.unit(se.id, "LBS") },
+            SheetAction(stringResource(R.string.level_unit), Icons.Filled.Tune) { vm.unit(se.id, "LEVEL") },
+            SheetAction(stringResource(R.string.edit_levels), Icons.Filled.Tune) { scaleDialog = true },
         ),
         onDismiss = { unitSheet = false },
     )
-    history?.let { h -> HistoryDialog(h, lang) { history = null } }
+    if (hintSheet) {
+        val presets = listOf(
+            "" to stringResource(R.string.hint_none), stringResource(R.string.hint_with_bar) to stringResource(R.string.hint_with_bar),
+            stringResource(R.string.hint_without_bar) to stringResource(R.string.hint_without_bar),
+            stringResource(R.string.hint_per_side) to stringResource(R.string.hint_per_side),
+            stringResource(R.string.hint_per_hand) to stringResource(R.string.hint_per_hand),
+        )
+        var custom by remember { mutableStateOf(false) }
+        if (!custom) ActionSheet(
+            title = stringResource(R.string.weight_hint),
+            actions = presets.map { (v, l) -> SheetAction(l, Icons.Filled.Info) { vm.weightHint(se.id, v); hintSheet = false } } +
+                SheetAction(stringResource(R.string.hint_custom), Icons.Filled.Edit) { custom = true },
+            onDismiss = { if (!custom) hintSheet = false },
+        ) else TextInputDialog(stringResource(R.string.weight_hint), se.weightHint, stringResource(R.string.save),
+            onConfirm = { vm.weightHint(se.id, it); hintSheet = false }, onDismiss = { hintSheet = false })
+    }
+    if (scaleDialog) studioId.value?.let { sid ->
+        LevelScaleDialog(vm, sid, se.exerciseId, se.id, lang) { scaleDialog = false }
+    }
+    history?.let { h -> HistoryDialog(h, lang, onChart = { history = null; nav.navigate(Routes.progressExercise(se.exerciseId)) }) { history = null } }
     if (noteOpen) TextInputDialog(stringResource(R.string.note), note, stringResource(R.string.save), singleLine = false,
         onConfirm = { t -> note = t; noteOpen = false; studioId.value?.let { sid -> scope.launch { container.repo.saveNote(sid, se.exerciseId, t) } } },
         onDismiss = { noteOpen = false })
@@ -351,9 +391,9 @@ private fun SetRow(
         NumberCell(set.reps.toString(), decimal = false, highlight = suggested, modifier = Modifier.weight(1f)) { onReps(it.toInt()) }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1.25f), horizontalAlignment = Alignment.CenterHorizontally) {
-            NumberCell(Fmt.num(set.rawValue, lang), decimal = true, highlight = suggested, modifier = Modifier.fillMaxWidth()) { onWeight(it) }
+            NumberCell(Fmt.num(set.rawValue, lang), decimal = unit != "LEVEL", highlight = suggested, modifier = Modifier.fillMaxWidth()) { onWeight(it) }
             val sub = when {
-                unit == "LBS" -> "= ${Fmt.num(set.weightKg, lang)} kg"
+                unit == "LBS" || unit == "LEVEL" -> "= ${Fmt.num(set.weightKg, lang)} kg"
                 showLbs && set.weightKg > 0 -> "${Fmt.num(Units.kgToLb(set.weightKg), lang)} lb"
                 else -> null
             }
@@ -451,22 +491,85 @@ private fun RirDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Un
 }
 
 @Composable
-private fun HistoryDialog(h: List<HistorySet>, lang: String, onDismiss: () -> Unit) {
+private fun HistoryDialog(h: List<HistorySet>, lang: String, onChart: () -> Unit, onDismiss: () -> Unit) {
     val c = Fc.colors
     val groups = h.groupBy { it.sessionId }.values.take(8)
+    val e1 = h.groupBy { it.sessionId }.values.reversed().map { g -> g.mapNotNull { TrainingMath.e1rm(it.weightKg, it.reps, it.rir) }.maxOrNull() ?: 0.0 }
+    val stagnates = LocalSettings.current.on(Feature.SUG_STAGNATION) && TrainingMath.stagnates(e1)
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = c.card,
         title = { Text(stringResource(R.string.history), fontWeight = FontWeight.Bold) },
         text = {
             if (groups.isEmpty()) Text(stringResource(R.string.no_history), color = c.textDim)
             else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (stagnates) Text("⚠ " + stringResource(R.string.stagnation_hint), color = c.danger, fontWeight = FontWeight.Bold)
                 groups.forEach { g ->
                     Text(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(g.first().startedAt)), color = c.accent, fontWeight = FontWeight.Bold)
                     Text(g.joinToString("  ·  ") { "${it.reps} × ${Fmt.num(it.weightKg, lang)} kg" }, color = c.text)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        confirmButton = { TextButton(onClick = onChart) { Text(stringResource(R.string.progress_chart)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+@Composable
+private fun unitLabel(unit: String): String = when (unit) {
+    "LBS" -> "lbs"
+    "LEVEL" -> stringResource(R.string.level_unit)
+    else -> "kg"
+}
+
+/** Gerätestufen einstellen: Tabelle Stufe → kg und/oder lineare Regel (SPEC 9.5). */
+@Composable
+private fun LevelScaleDialog(vm: WorkoutViewModel, studioId: String, exerciseId: String, seId: String, lang: String, onDismiss: () -> Unit) {
+    val c = Fc.colors
+    var loaded by remember { mutableStateOf(false) }
+    var start by remember { mutableStateOf("0") }
+    var step by remember { mutableStateOf("5") }
+    val rows = remember { androidx.compose.runtime.mutableStateListOf<Pair<String, String>>() }
+    LaunchedEffect(Unit) {
+        val sc = vm.scale(studioId, exerciseId)
+        start = Fmt.num(sc.startKg, lang); step = Fmt.num(sc.stepKg, lang)
+        rows.clear(); rows.addAll(sc.table.toSortedMap().map { it.key.toString() to Fmt.num(it.value, lang) })
+        loaded = true
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = c.card,
+        title = { Text(stringResource(R.string.edit_levels), fontWeight = FontWeight.Bold) },
+        text = {
+            if (loaded) Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.levels_explain), color = c.textDim, fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(start, { start = it }, label = { Text(stringResource(R.string.level_start)) }, singleLine = true, modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    OutlinedTextField(step, { step = it }, label = { Text(stringResource(R.string.level_step)) }, singleLine = true, modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                }
+                Text(stringResource(R.string.level_table), color = c.text, fontWeight = FontWeight.Bold)
+                rows.forEachIndexed { i, (l, kg) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(l, { rows[i] = it to rows[i].second }, label = { Text(stringResource(R.string.level_unit)) }, singleLine = true,
+                            modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        OutlinedTextField(kg, { rows[i] = rows[i].first to it }, label = { Text("kg") }, singleLine = true,
+                            modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        IconButton(onClick = { rows.removeAt(i) }) { Icon(Icons.Filled.Delete, null, tint = c.danger) }
+                    }
+                }
+                TextButton(onClick = { rows.add(((rows.mapNotNull { it.first.toIntOrNull() }.maxOrNull() ?: 0) + 1).toString() to "") }) {
+                    Text("+ " + stringResource(R.string.add_row))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val table = rows.mapNotNull { (l, kg) -> val li = l.trim().toIntOrNull(); val k = NumberParser.parseDouble(kg); if (li != null && k != null) li to k else null }.toMap()
+                vm.saveScale(studioId, exerciseId, seId, NumberParser.parseDouble(start) ?: 0.0, NumberParser.parseDouble(step) ?: 5.0, table)
+                onDismiss()
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

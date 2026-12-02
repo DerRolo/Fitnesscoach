@@ -3,10 +3,12 @@ package de.fitnesscoach.data.db
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /** Alle Zeiten: epoch millis (UTC). Gewichte: kg. IDs: UUID. */
 
 @Entity(tableName = "studio")
+@Serializable
 data class StudioEntity(
     @PrimaryKey val id: String,
     val name: String,
@@ -17,9 +19,14 @@ data class StudioEntity(
     val archived: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    /** verfügbare Ausrüstung (Komma-getrennt), leer = alles */
+    val equipment: String = "",
+    /** Gewichtsschritte je Ausrüstung: "barbell=2.5;dumbbell=2" (leer = Standard) */
+    val steps: String = "",
 )
 
 @Entity(tableName = "plan", indices = [Index("studioId")])
+@Serializable
 data class PlanEntity(
     @PrimaryKey val id: String,
     val studioId: String,
@@ -32,6 +39,7 @@ data class PlanEntity(
 )
 
 @Entity(tableName = "plan_exercise", indices = [Index("planId")])
+@Serializable
 data class PlanExerciseEntity(
     @PrimaryKey val id: String,
     val planId: String,
@@ -46,10 +54,13 @@ data class PlanExerciseEntity(
     val warmupSets: Int = 0,
     val note: String = "",
     val updatedAt: Long,
+    /** Info-Hinweis zum Gewicht, z. B. "inkl. Stange" – geht nie in Berechnungen ein */
+    val weightHint: String = "",
 )
 
 /** Trainingswoche (Zyklus) – unabhängig vom Kalender, endet mit „Trainingswoche beenden“. */
 @Entity(tableName = "cycle", indices = [Index("studioId")])
+@Serializable
 data class CycleEntity(
     @PrimaryKey val id: String,
     val studioId: String,
@@ -65,6 +76,7 @@ object SessionStatus {
 }
 
 @Entity(tableName = "session", indices = [Index("planId"), Index("cycleId"), Index("status")])
+@Serializable
 data class SessionEntity(
     @PrimaryKey val id: String,
     val studioId: String,
@@ -80,11 +92,15 @@ data class SessionEntity(
     val resumedAt: Long? = null,
     val note: String = "",
     val updatedAt: Long,
+    /** Wiedereinstieg: 0 = normal, sonst Stufe 1..3 */
+    val comeback: Int = 0,
+    val comebackFactor: Double = 1.0,
 ) {
     fun elapsed(nowMs: Long): Long = activeMillis + (resumedAt?.let { nowMs - it } ?: 0L)
 }
 
 @Entity(tableName = "session_exercise", indices = [Index("sessionId"), Index("exerciseId")])
+@Serializable
 data class SessionExerciseEntity(
     @PrimaryKey val id: String,
     val sessionId: String,
@@ -97,9 +113,11 @@ data class SessionExerciseEntity(
     val inputUnit: String,
     /** Testsätze: Übung hat noch keine Historie → keine Vorschläge. */
     val isTest: Boolean,
+    val weightHint: String = "",
 )
 
 @Entity(tableName = "set_entry", indices = [Index("sessionExerciseId")])
+@Serializable
 data class SetEntity(
     @PrimaryKey val id: String,
     val sessionExerciseId: String,
@@ -118,6 +136,7 @@ data class SetEntity(
 )
 
 @Entity(tableName = "custom_exercise")
+@Serializable
 data class CustomExerciseEntity(
     @PrimaryKey val id: String,
     val nameDe: String,
@@ -130,9 +149,15 @@ data class CustomExerciseEntity(
     val category: String = "strength",
     val instructions: String = "",
     val updatedAt: Long,
+    /** eigenes Foto (Pfad im App-Speicher) */
+    val imagePath: String? = null,
+    /** Vergleichsübung: Bild/Ähnlichkeit */
+    val compareId: String? = null,
+    val showImage: Boolean = true,
 )
 
 @Entity(tableName = "exercise_note", primaryKeys = ["studioId", "exerciseId"])
+@Serializable
 data class ExerciseNoteEntity(
     val studioId: String,
     val exerciseId: String,
@@ -149,4 +174,35 @@ data class HistorySet(
     val reps: Int,
     val weightKg: Double,
     val rir: Int?,
+    val comeback: Int = 0,
 )
+
+@Serializable
+@Entity(tableName = "bodyweight")
+data class BodyweightEntity(
+    @PrimaryKey val id: String,
+    val dateMs: Long,
+    val kg: Double,
+    val updatedAt: Long,
+)
+
+/** Gerätestufen je Studio + Übung: Tabelle "stufe:kg;…" oder lineare Regel kg = startKg + stufe × stepKg. */
+@Serializable
+@Entity(tableName = "device_scale", primaryKeys = ["studioId", "exerciseId"])
+data class DeviceScaleEntity(
+    val studioId: String,
+    val exerciseId: String,
+    val startKg: Double,
+    val stepKg: Double,
+    val levels: String,
+    val updatedAt: Long,
+)
+
+@Serializable
+@Entity(tableName = "favorite")
+data class FavoriteEntity(
+    @PrimaryKey val exerciseId: String,
+    val updatedAt: Long,
+)
+
+data class DoneSetTime(val exerciseId: String, val sessionId: String, val doneAt: Long)

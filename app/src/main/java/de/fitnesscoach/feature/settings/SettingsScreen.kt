@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -114,7 +115,14 @@ fun SettingsScreen(nav: NavHostController) {
                                 f.desc?.let { Text(stringResource(it), color = c.textDim, fontSize = 14.sp) }
                             }
                             Switch(
-                                checked = settings.on(f), onCheckedChange = { v -> scope.launch { container.settings.setFeature(f, v) } },
+                                checked = settings.on(f), onCheckedChange = { v ->
+                                    scope.launch {
+                                        container.settings.setFeature(f, v)
+                                        val now = container.settings.current()
+                                        container.sync.applySettings()
+                                        de.fitnesscoach.feature.reminder.ReminderWorker.schedule(context, now)
+                                    }
+                                },
                                 colors = SwitchDefaults.colors(checkedTrackColor = c.accent),
                             )
                         }
@@ -124,11 +132,16 @@ fun SettingsScreen(nav: NavHostController) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                             Row {
                                 Text(stringResource(l.title), color = c.text, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                                Text("${v.toInt()} %", color = c.textDim)
+                                Text("${v.toInt()}${l.suffix}", color = c.textDim)
                             }
                             Slider(
-                                value = v, onValueChange = { v = it }, valueRange = 0f..100f,
-                                onValueChangeFinished = { scope.launch { container.settings.setLevel(l, v.toInt()) } },
+                                value = v, onValueChange = { v = it }, valueRange = l.min.toFloat()..l.max.toFloat(),
+                                onValueChangeFinished = {
+                                    scope.launch {
+                                        container.settings.setLevel(l, v.toInt())
+                                        de.fitnesscoach.feature.reminder.ReminderWorker.schedule(context, container.settings.current())
+                                    }
+                                },
                                 colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent),
                             )
                         }
@@ -137,13 +150,43 @@ fun SettingsScreen(nav: NavHostController) {
             }
         }
 
-        item { SectionTitle(stringResource(R.string.data)) }
+        item { SectionTitle(stringResource(R.string.background)) }
+        item {
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                de.fitnesscoach.core.settings.Background.entries.forEach { b ->
+                    val sel = settings.background == b
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.weight(1f).heightIn(min = 72.dp).clip(RoundedCornerShape(Dim.fieldRadius)).background(c.background)
+                            .then(if (sel) Modifier.border(3.dp, c.accent, RoundedCornerShape(Dim.fieldRadius)) else Modifier)
+                            .clickable { scope.launch { container.settings.setBackground(b) } },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        de.fitnesscoach.core.designsystem.FitnessBackground(b, Modifier.matchParentSize())
+                        Text(stringResource(backgroundRes(b)), color = c.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        item { SectionTitle(stringResource(R.string.github_repo)) }
         item {
             NavRow(
                 stringResource(R.string.github_repo),
                 if (settings.dataRepo.isBlank()) stringResource(R.string.local_only) else settings.dataRepo + "  " + container.tokens.masked(),
             ) { repoDialog = true }
         }
+        if (settings.dataRepo.isNotBlank()) item {
+            val sync by container.sync.ui.collectAsStateWithLifecycle()
+            NavRow(
+                stringResource(R.string.sync_now),
+                when {
+                    sync.state == de.fitnesscoach.core.designsystem.SyncState.SYNCING -> stringResource(R.string.syncing)
+                    sync.message.isNotBlank() && sync.state != de.fitnesscoach.core.designsystem.SyncState.OK -> sync.message
+                    sync.lastOk > 0 -> stringResource(R.string.last_sync, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(sync.lastOk)))
+                    else -> stringResource(R.string.never_synced)
+                },
+            ) { container.sync.schedule(0) }
+        }
+        item { BackupSection() }
         item {
             val infos by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(ImageDownloadWorker.WORK_NAME) }
                 .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -237,7 +280,7 @@ fun RepoDialog(onDismiss: () -> Unit) {
                     }) { Text(stringResource(R.string.test_connection)) }
                     Spacer(Modifier.width(8.dp))
                     TextButton(onClick = {
-                        scope.launch { container.settings.setDataRepo(""); container.tokens.token = null; onDismiss() }
+                        scope.launch { container.settings.setDataRepo(""); container.tokens.token = null; container.sync.setRepo(""); onDismiss() }
                     }) { Text(stringResource(R.string.disconnect), color = c.danger) }
                 }
             }
@@ -247,6 +290,7 @@ fun RepoDialog(onDismiss: () -> Unit) {
                 scope.launch {
                     container.settings.setDataRepo(repo)
                     if (token.isNotBlank()) container.tokens.token = token
+                    container.sync.setRepo(repo)
                     onDismiss()
                 }
             }) { Text(stringResource(R.string.save)) }
@@ -264,6 +308,70 @@ fun repoCheckText(context: Context, r: RepoCheck): String = context.getString(
         RepoCheck.NETWORK -> R.string.repo_network
     }
 )
+
+fun backgroundRes(b: de.fitnesscoach.core.settings.Background): Int = when (b) {
+    de.fitnesscoach.core.settings.Background.NONE -> R.string.bg_none
+    de.fitnesscoach.core.settings.Background.PULSE -> R.string.bg_pulse
+    de.fitnesscoach.core.settings.Background.STEEL -> R.string.bg_steel
+    de.fitnesscoach.core.settings.Background.SUNRISE -> R.string.bg_sunrise
+    de.fitnesscoach.core.settings.Background.FOREST -> R.string.bg_forest
+}
+
+/** Sicherungen (max. 5): Liste, Wiederherstellen, Jetzt sichern, Export/Import als Datei. */
+@Composable
+private fun BackupSection() {
+    val c = Fc.colors
+    val container = LocalContainer.current
+    val scope = rememberCoroutineScope()
+    var refresh by remember { mutableStateOf(0) }
+    val list = remember(refresh) { container.backups.list() }
+    var restore by remember { mutableStateOf<de.fitnesscoach.data.backup.BackupInfo?>(null) }
+    var importUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val doneMsg = stringResource(R.string.done)
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> if (uri != null) scope.launch { container.backups.exportTo(uri); msg = doneMsg } }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> importUri = uri }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.backups))
+        Text(stringResource(R.string.backups_explain), color = c.textDim, fontSize = 14.sp)
+        list.forEach { b ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.fieldRadius)).background(c.card).clickable { restore = b }
+                    .heightIn(min = 56.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(b.time)), color = c.text, modifier = Modifier.weight(1f))
+                Text("${b.sizeKb} KB", color = c.textDim)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecondaryButton(stringResource(R.string.backup_now), Modifier.weight(1f)) { scope.launch { container.backups.create(); refresh++ } }
+            SecondaryButton(stringResource(R.string.export), Modifier.weight(1f)) { exportLauncher.launch("fitnesscoach_backup.json") }
+            SecondaryButton(stringResource(R.string.import_file), Modifier.weight(1f)) { importLauncher.launch(arrayOf("application/json", "*/*")) }
+        }
+        msg?.let { Text(it, color = c.positive) }
+    }
+    restore?.let { b ->
+        de.fitnesscoach.core.designsystem.ConfirmDialog(
+            title = stringResource(R.string.restore_q), text = stringResource(R.string.restore_text),
+            confirm = stringResource(R.string.restore), dismiss = stringResource(R.string.cancel), danger = true,
+            onConfirm = { restore = null; scope.launch { container.backups.restore(b.file); refresh++; msg = doneMsg } },
+            onDismiss = { restore = null },
+        )
+    }
+    importUri?.let { u ->
+        de.fitnesscoach.core.designsystem.ConfirmDialog(
+            title = stringResource(R.string.restore_q), text = stringResource(R.string.restore_text),
+            confirm = stringResource(R.string.restore), dismiss = stringResource(R.string.cancel), danger = true,
+            onConfirm = { importUri = null; scope.launch { runCatching { container.backups.importFrom(u) }; refresh++; msg = doneMsg } },
+            onDismiss = { importUri = null },
+        )
+    }
+}
 
 /** Changelog aus dem App-Paket (CHANGELOG.md). */
 @Composable

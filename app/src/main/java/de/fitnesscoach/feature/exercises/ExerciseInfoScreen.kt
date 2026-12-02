@@ -1,6 +1,11 @@
 package de.fitnesscoach.feature.exercises
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +66,23 @@ fun ExerciseInfoScreen(nav: NavHostController, exerciseId: String, startTab: Int
     var tab by rememberSaveable { mutableIntStateOf(startTab.coerceIn(0, 2)) }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.exercise_info), onBack = { nav.popBackStack() })
+        val favs by container.repo.dao.favorites().collectAsStateWithLifecycle(initialValue = emptyList())
+        val isFav = exerciseId in favs
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        ScreenHeader(stringResource(R.string.exercise_info), onBack = { nav.popBackStack() }) {
+            if (ex?.custom == true) androidx.compose.material3.IconButton(onClick = { nav.navigate(de.fitnesscoach.feature.nav.Routes.customEdit(exerciseId)) }) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Edit, stringResource(R.string.edit), tint = c.text)
+            }
+            androidx.compose.material3.IconButton(onClick = { nav.navigate(de.fitnesscoach.feature.nav.Routes.progressExercise(exerciseId)) }) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ShowChart, stringResource(R.string.progress_chart), tint = c.text)
+            }
+            androidx.compose.material3.IconButton(onClick = { scope.launch { container.repo.toggleFavorite(exerciseId, !isFav) } }) {
+                androidx.compose.material3.Icon(
+                    if (isFav) androidx.compose.material.icons.Icons.Filled.Star else androidx.compose.material.icons.Icons.Filled.StarBorder,
+                    stringResource(R.string.favorites), tint = if (isFav) c.accent else c.text,
+                )
+            }
+        }
         if (ex == null) return@Column
         ExerciseRow(ex, container.catalog, lang, Modifier.padding(horizontal = Dim.pad), imageSize = 80.dp)
         Spacer(Modifier.height(10.dp))

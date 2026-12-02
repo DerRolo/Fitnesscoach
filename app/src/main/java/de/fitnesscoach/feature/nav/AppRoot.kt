@@ -66,6 +66,10 @@ object Routes {
     fun cycle(cycleId: String) = "cycle/$cycleId"
     fun picker(mode: PickerMode, target: String) = "picker/${mode.name}/$target"
     fun info(exerciseId: String, tab: Int = 0) = "info/${android.net.Uri.encode(exerciseId)}?tab=$tab"
+    fun progressExercise(exerciseId: String) = "progress/${android.net.Uri.encode(exerciseId)}"
+    fun generator(studioId: String) = "generator/$studioId"
+    fun adjust(studioId: String, cycleId: String) = "adjust/$studioId/$cycleId"
+    fun customEdit(id: String?) = if (id == null) "custom" else "custom?id=${android.net.Uri.encode(id)}"
     const val CUSTOM = "custom"
     const val CHANGELOG = "changelog"
 }
@@ -104,7 +108,15 @@ fun AppRoot(container: AppContainer, settings: AppSettings) {
                 ) { e ->
                     ExerciseInfoScreen(nav, e.arguments?.getString("ex").orEmpty(), e.arguments?.getInt("tab") ?: 0)
                 }
-                composable(Routes.CUSTOM) { CustomExerciseScreen(nav) }
+                composable(
+                    "custom?id={id}",
+                    arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) { e -> CustomExerciseScreen(nav, e.arguments?.getString("id")) }
+                composable("progress/{ex}") { e -> de.fitnesscoach.feature.progress.ExerciseProgressScreen(nav, e.arguments?.getString("ex").orEmpty()) }
+                composable("generator/{sid}") { e -> de.fitnesscoach.feature.generator.GeneratorScreen(nav, e.arguments?.getString("sid").orEmpty()) }
+                composable("adjust/{sid}/{cid}") { e ->
+                    de.fitnesscoach.feature.generator.AdjustPlanScreen(nav, e.arguments?.getString("sid").orEmpty(), e.arguments?.getString("cid").orEmpty())
+                }
                 composable(Routes.CHANGELOG) { ChangelogScreen(nav) }
             }
             UpdateGate()
@@ -144,6 +156,7 @@ private fun MainTabs(nav: NavHostController) {
         },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
+            de.fitnesscoach.core.designsystem.FitnessBackground(LocalSettings.current.background)
             when (tab) {
                 0 -> HomeScreen(nav)
                 1 -> ExerciseBrowserScreen(nav, PickerMode.BROWSE, "")

@@ -7,9 +7,12 @@ import de.fitnesscoach.core.util.Units
 import de.fitnesscoach.core.util.newId
 import de.fitnesscoach.core.util.now
 import de.fitnesscoach.data.db.AppDatabase
+import de.fitnesscoach.data.db.BodyweightEntity
 import de.fitnesscoach.data.db.CustomExerciseEntity
 import de.fitnesscoach.data.db.CycleEntity
+import de.fitnesscoach.data.db.DeviceScaleEntity
 import de.fitnesscoach.data.db.ExerciseNoteEntity
+import de.fitnesscoach.data.db.FavoriteEntity
 import de.fitnesscoach.data.db.PlanEntity
 import de.fitnesscoach.data.db.PlanExerciseEntity
 import de.fitnesscoach.data.db.SessionEntity
@@ -18,13 +21,20 @@ import de.fitnesscoach.data.db.SessionStatus
 import de.fitnesscoach.data.db.SetEntity
 import de.fitnesscoach.data.db.StudioEntity
 import de.fitnesscoach.data.exercisedb.ExerciseCatalog
+import de.fitnesscoach.domain.DeviceScale
 import de.fitnesscoach.domain.ExerciseResult
+import de.fitnesscoach.domain.GenItem
 import de.fitnesscoach.domain.Goal
 import de.fitnesscoach.domain.SessionStats
 import de.fitnesscoach.domain.SetPerf
 import de.fitnesscoach.domain.Stats
 import de.fitnesscoach.domain.TrainingConfig
 import de.fitnesscoach.domain.TrainingMath
+import java.util.concurrent.TimeUnit
+import kotlin.math.min
+
+/** Wiedereinstieg für ein neues Training. */
+data class Comeback(val stage: Int, val factor: Double, val daysOff: Int)
 
 /**
  * Alle schreibenden Trainings-Operationen. Änderungen im Training werden sofort in den Plan übernommen (SPEC 4.2).
@@ -48,46 +58,62 @@ class TrainingRepository(
         return id
     }
 
-    suspend fun renameStudio(id: String, name: String) {
+    suspend fun updateStudio(id: String, transform: (StudioEntity) -> StudioEntity) {
         val s = dao.studio(id) ?: return
-        dao.upsertStudio(s.copy(name = name, updatedAt = now()))
+        dao.upsertStudio(transform(s).copy(updatedAt = now()))
     }
 
-    suspend fun setTrainingsPerWeek(id: String, n: Int) {
-        val s = dao.studio(id) ?: return
-        dao.upsertStudio(s.copy(trainingsPerWeek = n.coerceIn(0, 14), updatedAt = now()))
-    }
+    suspend fun renameStudio(id: String, name: String) = updateStudio(id) { it.copy(name = name) }
+    suspend fun setTrainingsPerWeek(id: String, n: Int) = updateStudio(id) { it.copy(trainingsPerWeek = n.coerceIn(0, 14)) }
 
-    /** Studio inkl. Pläne, Plan-Übungen und Notizen kopieren. */
+    /** Studio inkl. Pläne, Plan-Übungen, Notizen und Gerätestufen kopieren. */
     suspend fun copyStudio(id: String, newName: String): String = db.withTransaction {
         val src = dao.studio(id) ?: return@withTransaction id
         val t = now()
         val newStudio = newId()
         dao.upsertStudio(src.copy(id = newStudio, name = newName, sortOrder = dao.studiosOnce().size, createdAt = t, updatedAt = t))
         for (p in dao.plansOnce(id)) copyPlanInternal(p, newStudio, p.name)
+        dao.allDeviceScales().filter { it.studioId == id }.forEach { dao.upsertDeviceScale(it.copy(studioId = newStudio, updatedAt = t)) }
         ensureCycle(newStudio)
         newStudio
     }
 
     suspend fun archiveStudio(id: String) {
-        val s = dao.studio(id) ?: return
-        dao.upsertStudio(s.copy(archived = true, updatedAt = now()))
-        val next = dao.studiosOnce().firstOrNull()
-        settings.setActiveStudio(next?.id)
+        updateStudio(id) { it.copy(archived = true) }
+        settings.setActiveStudio(dao.studiosOnce().firstOrNull()?.id)
     }
 
     // ======================= Plan =======================
 
-    suspend fun createPlan(studioId: String, name: String): String {
+    suspend fun createPlan(studioId: String, name: String, goal: Goal = Goal.HYPERTROPHY): String {
         val t = now()
         val id = newId()
-        dao.upsertPlan(PlanEntity(id = id, studioId = studioId, name = name, sortOrder = dao.plansOnce(studioId).size, createdAt = t, updatedAt = t))
+        dao.upsertPlan(PlanEntity(id = id, studioId = studioId, name = name, sortOrder = dao.plansOnce(studioId).size, goal = goal.name, createdAt = t, updatedAt = t))
         return id
+    }
+
+    /** Plan aus dem Generator anlegen. */
+    suspend fun createPlanFrom(studioId: String, name: String, goal: Goal, items: List<GenItem>): String = db.withTransaction {
+        val planId = createPlan(studioId, name, goal)
+        items.forEachIndexed { i, g ->
+            dao.upsertPlanExercise(
+                PlanExerciseEntity(
+                    id = newId(), planId = planId, exerciseId = g.exerciseId, sortOrder = i, sets = g.sets,
+                    repMin = g.repMin, repMax = g.repMax, restSec = g.restSec, updatedAt = now(),
+                )
+            )
+        }
+        planId
     }
 
     suspend fun renamePlan(id: String, name: String) {
         val p = dao.plan(id) ?: return
         dao.upsertPlan(p.copy(name = name, updatedAt = now()))
+    }
+
+    suspend fun setPlanGoal(id: String, goal: Goal) {
+        val p = dao.plan(id) ?: return
+        dao.upsertPlan(p.copy(goal = goal.name, updatedAt = now()))
     }
 
     suspend fun copyPlan(planId: String, targetStudioId: String, newName: String): String = db.withTransaction {
@@ -100,7 +126,9 @@ class TrainingRepository(
         val newPlan = newId()
         dao.upsertPlan(p.copy(id = newPlan, studioId = targetStudioId, name = newName, sortOrder = dao.plansOnce(targetStudioId).size, createdAt = t, updatedAt = t))
         for (pe in dao.planExercisesOnce(p.id)) {
-            dao.upsertPlanExercise(pe.copy(id = newId(), planId = newPlan, updatedAt = t))
+            // Gerätestufen gelten nur im eigenen Studio → in anderem Studio auf kg zurück
+            val unit = if (targetStudioId != p.studioId && pe.inputUnit == "LEVEL") "KG" else pe.inputUnit
+            dao.upsertPlanExercise(pe.copy(id = newId(), planId = newPlan, inputUnit = unit, updatedAt = t))
             dao.note(p.studioId, pe.exerciseId)?.let { n ->
                 if (targetStudioId != p.studioId && dao.note(targetStudioId, pe.exerciseId) == null)
                     dao.upsertNote(n.copy(studioId = targetStudioId, updatedAt = t))
@@ -120,15 +148,18 @@ class TrainingRepository(
 
     // ======================= Plan-Übungen =======================
 
-    private fun defaultsFor(exerciseId: String): Triple<Int, Int, Int> {
+    private suspend fun goalOf(planId: String): Goal =
+        dao.plan(planId)?.goal?.let { runCatching { Goal.valueOf(it) }.getOrNull() } ?: Goal.HYPERTROPHY
+
+    private fun defaultsFor(exerciseId: String, goal: Goal): Triple<Int, Int, Int> {
         val ex = catalog.get(exerciseId)
-        val (rMin, rMax) = TrainingMath.repRange(Goal.HYPERTROPHY)
-        val rest = TrainingMath.defaultRest(Goal.HYPERTROPHY, ex?.mechanic, ex?.equipment, ex?.category, ex?.primary.orEmpty())
+        val (rMin, rMax) = TrainingMath.repRange(goal)
+        val rest = TrainingMath.defaultRest(goal, ex?.mechanic, ex?.equipment, ex?.category, ex?.primary.orEmpty())
         return Triple(rMin, rMax, rest)
     }
 
     suspend fun addExerciseToPlan(planId: String, exerciseId: String): PlanExerciseEntity {
-        val (rMin, rMax, rest) = defaultsFor(exerciseId)
+        val (rMin, rMax, rest) = defaultsFor(exerciseId, goalOf(planId))
         val pe = PlanExerciseEntity(
             id = newId(), planId = planId, exerciseId = exerciseId,
             sortOrder = dao.planExercisesOnce(planId).size,
@@ -156,8 +187,9 @@ class TrainingRepository(
     }
 
     suspend fun replacePlanExercise(id: String, newExerciseId: String) {
-        val (rMin, rMax, rest) = defaultsFor(newExerciseId)
-        updatePlanExercise(id) { it.copy(exerciseId = newExerciseId, repMin = rMin, repMax = rMax, restSec = rest) }
+        val pe = dao.planExercise(id) ?: return
+        val (rMin, rMax, rest) = defaultsFor(newExerciseId, goalOf(pe.planId))
+        updatePlanExercise(id) { it.copy(exerciseId = newExerciseId, repMin = rMin, repMax = rMax, restSec = rest, inputUnit = "KG", weightHint = "") }
     }
 
     // ======================= Trainingswoche =======================
@@ -170,7 +202,6 @@ class TrainingRepository(
         return c
     }
 
-    /** Beendet die laufende Trainingswoche und startet die nächste. Gibt die beendete Woche zurück. */
     suspend fun endCycle(studioId: String): CycleEntity? = db.withTransaction {
         val c = dao.currentCycleOnce(studioId) ?: return@withTransaction null
         val ended = c.copy(endedAt = now())
@@ -179,79 +210,137 @@ class TrainingRepository(
         ended
     }
 
+    // ======================= Wiedereinstieg =======================
+
+    /** Tage seit dem letzten abgeschlossenen Training (null = noch nie trainiert). */
+    suspend fun daysSinceLastTraining(): Int? {
+        val last = dao.lastFinishedAt() ?: return null
+        return TimeUnit.MILLISECONDS.toDays(now() - last).toInt()
+    }
+
     // ======================= Training =======================
 
-    suspend fun startSession(planId: String): String = db.withTransaction {
+    suspend fun startSession(planId: String, comeback: Comeback? = null): String = db.withTransaction {
         dao.activeSessionOnce()?.let { return@withTransaction it.id }
         val plan = dao.plan(planId) ?: error("Plan fehlt")
         val cycle = ensureCycle(plan.studioId)
         val t = now()
         val sessionId = newId()
-        dao.upsertSession(
-            SessionEntity(
-                id = sessionId, studioId = plan.studioId, planId = plan.id, planName = plan.name, cycleId = cycle.id,
-                status = SessionStatus.RUNNING, startedAt = t, resumedAt = t, updatedAt = t,
-            )
+        val session = SessionEntity(
+            id = sessionId, studioId = plan.studioId, planId = plan.id, planName = plan.name, cycleId = cycle.id,
+            status = SessionStatus.RUNNING, startedAt = t, resumedAt = t, updatedAt = t,
+            comeback = comeback?.stage ?: 0, comebackFactor = comeback?.factor ?: 1.0,
         )
-        dao.planExercisesOnce(planId).forEachIndexed { i, pe -> addSessionExerciseInternal(sessionId, pe, i) }
+        dao.upsertSession(session)
+        dao.planExercisesOnce(planId).forEachIndexed { i, pe -> addSessionExerciseInternal(session, pe, i, comeback) }
         sessionId
     }
 
-    private suspend fun addSessionExerciseInternal(sessionId: String, pe: PlanExerciseEntity, order: Int): String {
+    private suspend fun addSessionExerciseInternal(session: SessionEntity, pe: PlanExerciseEntity, order: Int, comeback: Comeback? = null): String {
         val isTest = dao.doneSetCount(pe.exerciseId) == 0
         val se = SessionExerciseEntity(
-            id = newId(), sessionId = sessionId, exerciseId = pe.exerciseId, planExerciseId = pe.id,
+            id = newId(), sessionId = session.id, exerciseId = pe.exerciseId, planExerciseId = pe.id,
             sortOrder = order, restSec = pe.restSec, repMin = pe.repMin, repMax = pe.repMax,
-            inputUnit = pe.inputUnit, isTest = isTest,
+            inputUnit = pe.inputUnit, isTest = isTest, weightHint = pe.weightHint,
         )
         dao.upsertSessionExercise(se)
-        dao.upsertSets(prefillSets(se, pe.sets, pe.warmupSets, isTest))
+        val sets = if (comeback != null) TrainingMath.comebackSets(pe.sets, comeback.daysOff, comeback.stage) else pe.sets
+        dao.upsertSets(prefillSets(session.studioId, se, sets, pe.warmupSets, isTest, comeback?.factor ?: 1.0))
         return se.id
     }
 
+    private suspend fun stepFor(studioId: String, exerciseId: String): Double =
+        TrainingMath.stepFor(catalog.get(exerciseId)?.equipment, dao.studio(studioId)?.steps.orEmpty())
+
     /** Vorbelegung (SPEC 5.2): nie leere Felder. Testsätze: keine Vorschläge. */
-    private suspend fun prefillSets(se: SessionExerciseEntity, sets: Int, warmups: Int, isTest: Boolean): List<SetEntity> {
+    private suspend fun prefillSets(studioId: String, se: SessionExerciseEntity, sets: Int, warmups: Int, isTest: Boolean, factor: Double): List<SetEntity> {
         val progression = settings.current().on(Feature.SUGGESTIONS)
-        val last = (se.planExerciseId?.let { dao.lastSetsForPlanExercise(it) }.orEmpty())
-            .ifEmpty { dao.lastSetsForExercise(se.exerciseId) }
-            .filter { it.done && !it.isWarmup }
-            .map { SetPerf(it.reps, it.weightKg, it.rir) }
-        val step = TrainingMath.stepFor(catalog.get(se.exerciseId)?.equipment)
-        val targets = if (isTest) TrainingMath.nextSession(emptyList(), sets, se.repMin, se.repMax, step, false)
-        else TrainingMath.nextSession(last, sets, se.repMin, se.repMax, step, progression)
+        fun List<SetEntity>.perf() = filter { it.done && !it.isWarmup }.map { SetPerf(it.reps, it.weightKg, it.rir) }
+        suspend fun nth(normalOnly: Boolean, offset: Int): List<SetPerf> {
+            val n = if (normalOnly) 1 else 0
+            return (se.planExerciseId?.let { dao.setsForPlanExerciseNth(it, n, offset) }.orEmpty())
+                .ifEmpty { dao.setsForExerciseNth(se.exerciseId, n, offset) }.perf()
+        }
+        val step = stepFor(studioId, se.exerciseId)
+        val lastAny = nth(false, 0)
+        val lastWasComeback = (dao.lastSessionWithExercise(se.exerciseId)?.comeback ?: 0) > 0
+        var targets = if (isTest) TrainingMath.nextSession(emptyList(), sets, se.repMin, se.repMax, step, false)
+        else if (lastWasComeback) {
+            // nach dem Wiedereinstieg: aus normalem Training, höchstens Geschafftes + 1 Schritt (SPEC 9.6)
+            val normal = nth(true, 0)
+            val base = TrainingMath.nextSession(normal.ifEmpty { lastAny }, sets, se.repMin, se.repMax, step, progression)
+            val cap = (lastAny.maxOfOrNull { it.kg } ?: 0.0) + step
+            base.map { it.copy(kg = min(it.kg, cap)) }
+        } else TrainingMath.nextSession(lastAny, sets, se.repMin, se.repMax, step, progression, nth(false, 1))
+        if (factor < 0.999) targets = targets.map { it.copy(kg = TrainingMath.roundTo(it.kg * factor, step)) }
+        val scale = scaleFor(studioId, se.exerciseId)
         val out = mutableListOf<SetEntity>()
         val firstKg = targets.firstOrNull()?.kg ?: 0.0
         repeat(warmups) { i ->
             val kg = TrainingMath.roundTo(firstKg * (0.5 + 0.2 * i), step)
-            out += newSet(se, out.size, reps = 10, kg = kg, warmup = true)
+            out += newSet(se, out.size, reps = 10, kg = kg, warmup = true, scale = scale)
         }
-        targets.forEach { tg -> out += newSet(se, out.size, tg.reps, tg.kg, warmup = false) }
+        targets.forEach { tg -> out += newSet(se, out.size, tg.reps, tg.kg, warmup = false, scale = scale) }
         return out
     }
 
-    private fun newSet(se: SessionExerciseEntity, idx: Int, reps: Int, kg: Double, warmup: Boolean): SetEntity {
-        val raw = if (se.inputUnit == "LBS") Units.kgToLb(kg) else kg
+    // ---------- Einheiten (kg / lbs / Gerätestufe) ----------
+
+    data class Scale(val startKg: Double, val stepKg: Double, val table: Map<Int, Double>)
+
+    suspend fun scaleFor(studioId: String, exerciseId: String): Scale =
+        dao.deviceScale(studioId, exerciseId)?.let { Scale(it.startKg, it.stepKg, DeviceScale.parse(it.levels)) } ?: Scale(0.0, 5.0, emptyMap())
+
+    private fun rawFor(kg: Double, unit: String, scale: Scale): Double = when (unit) {
+        "LBS" -> Units.kgToLb(kg)
+        "LEVEL" -> DeviceScale.levelFor(kg, scale.startKg, scale.stepKg, scale.table).toDouble()
+        else -> kg
+    }
+
+    private fun kgFor(raw: Double, unit: String, scale: Scale): Double = when (unit) {
+        "LBS" -> Units.lbToKg(raw)
+        "LEVEL" -> DeviceScale.kgFor(raw, scale.startKg, scale.stepKg, scale.table)
+        else -> raw
+    }
+
+    private fun newSet(se: SessionExerciseEntity, idx: Int, reps: Int, kg: Double, warmup: Boolean, scale: Scale): SetEntity {
+        val raw = rawFor(kg, se.inputUnit, scale)
+        val realKg = if (se.inputUnit == "LEVEL") kgFor(raw, "LEVEL", scale) else kg
         return SetEntity(
             id = newId(), sessionExerciseId = se.id, idx = idx, isWarmup = warmup,
-            reps = reps, weightKg = kg, rawValue = raw, rawUnit = se.inputUnit,
+            reps = reps, weightKg = realKg, rawValue = raw, rawUnit = se.inputUnit,
         )
     }
 
-    suspend fun addExerciseToSession(sessionId: String, exerciseId: String) = db.withTransaction {
-        val s = dao.sessionOnce(sessionId) ?: return@withTransaction
-        val pe = addExerciseToPlan(s.planId, exerciseId)
-        addSessionExerciseInternal(sessionId, pe, dao.sessionExercisesOnce(sessionId).size)
+    suspend fun saveDeviceScale(studioId: String, exerciseId: String, startKg: Double, stepKg: Double, table: Map<Int, Double>) {
+        dao.upsertDeviceScale(DeviceScaleEntity(studioId, exerciseId, startKg, stepKg, DeviceScale.format(table), now()))
     }
 
-    suspend fun replaceSessionExercise(sessionExerciseId: String, newExerciseId: String) = db.withTransaction {
-        val se = dao.sessionExercise(sessionExerciseId) ?: return@withTransaction
-        val (rMin, rMax, rest) = defaultsFor(newExerciseId)
-        se.planExerciseId?.let { replacePlanExercise(it, newExerciseId) }
-        val updated = se.copy(exerciseId = newExerciseId, repMin = rMin, repMax = rMax, restSec = rest, isTest = dao.doneSetCount(newExerciseId) == 0)
-        dao.upsertSessionExercise(updated)
-        val count = dao.setsOf(se.id).count { !it.isWarmup }.coerceAtLeast(1)
-        dao.deleteSetsOf(se.id)
-        dao.upsertSets(prefillSets(updated, count, 0, updated.isTest))
+    // ---------- Übungen im Training ----------
+
+    suspend fun addExerciseToSession(sessionId: String, exerciseId: String) {
+        db.withTransaction {
+            val s = dao.sessionOnce(sessionId) ?: return@withTransaction
+            val pe = addExerciseToPlan(s.planId, exerciseId)
+            addSessionExerciseInternal(s, pe, dao.sessionExercisesOnce(sessionId).size)
+        }
+    }
+
+    suspend fun replaceSessionExercise(sessionExerciseId: String, newExerciseId: String) {
+        db.withTransaction {
+            val se = dao.sessionExercise(sessionExerciseId) ?: return@withTransaction
+            val s = dao.sessionOnce(se.sessionId) ?: return@withTransaction
+            val (rMin, rMax, rest) = defaultsFor(newExerciseId, goalOf(s.planId))
+            se.planExerciseId?.let { replacePlanExercise(it, newExerciseId) }
+            val updated = se.copy(
+                exerciseId = newExerciseId, repMin = rMin, repMax = rMax, restSec = rest, inputUnit = "KG", weightHint = "",
+                isTest = dao.doneSetCount(newExerciseId) == 0,
+            )
+            dao.upsertSessionExercise(updated)
+            val count = dao.setsOf(se.id).count { !it.isWarmup }.coerceAtLeast(1)
+            dao.deleteSetsOf(se.id)
+            dao.upsertSets(prefillSets(s.studioId, updated, count, 0, updated.isTest, s.comebackFactor))
+        }
     }
 
     data class RemovedSessionExercise(val se: SessionExerciseEntity, val sets: List<SetEntity>, val pe: PlanExerciseEntity?)
@@ -260,10 +349,13 @@ class TrainingRepository(
     suspend fun removeSessionExercise(sessionExerciseId: String): RemovedSessionExercise? = db.withTransaction {
         val se = dao.sessionExercise(sessionExerciseId) ?: return@withTransaction null
         val sets = dao.setsOf(se.id)
-        val pe = se.planExerciseId?.let { dao.planExercise(it) }
+        val session = dao.sessionOnce(se.sessionId)
+        // im abgeschlossenen Training (Historie bearbeiten) den Plan nicht verändern
+        val touchPlan = session?.status != SessionStatus.FINISHED
+        val pe = if (touchPlan) se.planExerciseId?.let { dao.planExercise(it) } else null
         dao.deleteSetsOf(se.id)
         dao.deleteSessionExercise(se.id)
-        se.planExerciseId?.let { dao.deletePlanExercise(it) }
+        if (pe != null) dao.deletePlanExercise(pe.id)
         RemovedSessionExercise(se, sets, pe)
     }
 
@@ -273,15 +365,20 @@ class TrainingRepository(
         dao.upsertSets(r.sets)
     }
 
+    private suspend fun planTouchable(se: SessionExerciseEntity): Boolean =
+        dao.sessionOnce(se.sessionId)?.status != SessionStatus.FINISHED
+
     suspend fun reorderSessionExercises(ids: List<String>) = db.withTransaction {
         val planIds = mutableListOf<String>()
+        var touch = true
         ids.forEachIndexed { i, id ->
             dao.sessionExercise(id)?.let { se ->
                 dao.upsertSessionExercise(se.copy(sortOrder = i))
+                touch = planTouchable(se)
                 se.planExerciseId?.let { planIds += it }
             }
         }
-        reorderPlanExercises(planIds)
+        if (touch) reorderPlanExercises(planIds)
     }
 
     suspend fun addSet(sessionExerciseId: String) = db.withTransaction {
@@ -300,22 +397,21 @@ class TrainingRepository(
 
     suspend fun addWarmupSet(sessionExerciseId: String) = db.withTransaction {
         val se = dao.sessionExercise(sessionExerciseId) ?: return@withTransaction
+        val s = dao.sessionOnce(se.sessionId) ?: return@withTransaction
         val sets = dao.setsOf(se.id)
         val firstWork = sets.firstOrNull { !it.isWarmup }
-        val step = TrainingMath.stepFor(catalog.get(se.exerciseId)?.equipment)
+        val step = stepFor(s.studioId, se.exerciseId)
         val kg = TrainingMath.roundTo((firstWork?.weightKg ?: 0.0) * 0.5, step)
-        // Aufwärmsatz vor die Arbeitssätze schieben
-        val shifted = sets.map { it.copy(idx = it.idx + 1) }
-        dao.upsertSets(shifted)
-        dao.upsertSet(newSet(se, 0, 10, kg, warmup = true))
-        se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(warmupSets = (sets.count { s -> s.isWarmup } + 1)) } }
+        dao.upsertSets(sets.map { it.copy(idx = it.idx + 1) })
+        dao.upsertSet(newSet(se, 0, 10, kg, warmup = true, scale = scaleFor(s.studioId, se.exerciseId)))
+        syncPlanSetCount(se)
     }
 
     suspend fun removeLastSet(sessionExerciseId: String) = db.withTransaction {
         val se = dao.sessionExercise(sessionExerciseId) ?: return@withTransaction
         val sets = dao.setsOf(se.id)
-        val last = sets.lastOrNull { !it.done } ?: sets.lastOrNull() ?: return@withTransaction
         if (sets.size <= 1) return@withTransaction
+        val last = sets.lastOrNull { !it.done } ?: sets.last()
         dao.deleteSet(last.id)
         syncPlanSetCount(se)
     }
@@ -329,6 +425,7 @@ class TrainingRepository(
     }
 
     private suspend fun syncPlanSetCount(se: SessionExerciseEntity) {
+        if (!planTouchable(se)) return
         val sets = dao.setsOf(se.id)
         se.planExerciseId?.let { pid ->
             updatePlanExercise(pid) { it.copy(sets = sets.count { s -> !s.isWarmup }.coerceAtLeast(1), warmupSets = sets.count { s -> s.isWarmup }) }
@@ -342,7 +439,9 @@ class TrainingRepository(
 
     suspend fun updateSetWeight(setId: String, raw: Double, unit: String) {
         val s = dao.set(setId) ?: return
-        val kg = if (unit == "LBS") Units.lbToKg(raw) else raw
+        val se = dao.sessionExercise(s.sessionExerciseId) ?: return
+        val session = dao.sessionOnce(se.sessionId) ?: return
+        val kg = kgFor(raw, unit, scaleFor(session.studioId, se.exerciseId))
         dao.upsertSet(s.copy(rawValue = raw, rawUnit = unit, weightKg = kg.coerceAtLeast(0.0), userEdited = true))
     }
 
@@ -352,13 +451,14 @@ class TrainingRepository(
         if (s.done) applySuggestion(s.copy(rir = rir))
     }
 
-    /** Satz abhaken. Gibt die Pausenzeit zurück (oder null beim Zurücknehmen). */
+    /** Satz abhaken. Gibt die Pausenzeit zurück (oder null beim Zurücknehmen / im abgeschlossenen Training). */
     suspend fun setDone(setId: String, done: Boolean): Int? = db.withTransaction {
         val s = dao.set(setId) ?: return@withTransaction null
-        val updated = s.copy(done = done, doneAt = if (done) now() else null)
+        val updated = s.copy(done = done, doneAt = if (done) (s.doneAt ?: now()) else null)
         dao.upsertSet(updated)
         val se = dao.sessionExercise(s.sessionExerciseId) ?: return@withTransaction null
-        if (done) {
+        val running = dao.sessionOnce(se.sessionId)?.status == SessionStatus.RUNNING
+        if (done && running) {
             applySuggestion(updated)
             se.restSec
         } else null
@@ -370,25 +470,46 @@ class TrainingRepository(
         if (!settings.current().on(Feature.SUGGESTIONS)) return
         val se = dao.sessionExercise(done.sessionExerciseId) ?: return
         if (se.isTest) return
+        val session = dao.sessionOnce(se.sessionId) ?: return
         val next = dao.setsOf(se.id).firstOrNull { it.idx > done.idx && !it.done && !it.isWarmup } ?: return
         if (next.userEdited) return
-        val step = TrainingMath.stepFor(catalog.get(se.exerciseId)?.equipment)
+        val step = stepFor(session.studioId, se.exerciseId)
         val t = TrainingMath.suggestNextSet(SetPerf(done.reps, done.weightKg, done.rir), se.repMin, se.repMax, step)
-        val raw = if (next.rawUnit == "LBS") Units.kgToLb(t.kg) else t.kg
-        dao.upsertSet(next.copy(reps = t.reps, weightKg = t.kg, rawValue = raw))
+        val scale = scaleFor(session.studioId, se.exerciseId)
+        val raw = rawFor(t.kg, next.rawUnit, scale)
+        dao.upsertSet(next.copy(reps = t.reps, weightKg = if (next.rawUnit == "LEVEL") kgFor(raw, "LEVEL", scale) else t.kg, rawValue = raw))
     }
 
     suspend fun setExerciseUnit(sessionExerciseId: String, unit: String) = db.withTransaction {
         val se = dao.sessionExercise(sessionExerciseId) ?: return@withTransaction
+        val s = dao.sessionOnce(se.sessionId) ?: return@withTransaction
+        val scale = scaleFor(s.studioId, se.exerciseId)
         dao.upsertSessionExercise(se.copy(inputUnit = unit))
-        dao.upsertSets(dao.setsOf(se.id).map { it.copy(rawUnit = unit, rawValue = if (unit == "LBS") Units.kgToLb(it.weightKg) else it.weightKg) })
-        se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(inputUnit = unit) } }
+        dao.upsertSets(dao.setsOf(se.id).map { st ->
+            val raw = rawFor(st.weightKg, unit, scale)
+            st.copy(rawUnit = unit, rawValue = raw, weightKg = if (unit == "LEVEL") kgFor(raw, unit, scale) else st.weightKg)
+        })
+        if (planTouchable(se)) se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(inputUnit = unit) } }
+    }
+
+    /** Nach Änderung der Stufentabelle alle Stufen-Sätze des laufenden Trainings neu umrechnen. */
+    suspend fun recalcLevels(sessionExerciseId: String) = db.withTransaction {
+        val se = dao.sessionExercise(sessionExerciseId) ?: return@withTransaction
+        val s = dao.sessionOnce(se.sessionId) ?: return@withTransaction
+        val scale = scaleFor(s.studioId, se.exerciseId)
+        dao.upsertSets(dao.setsOf(se.id).filter { it.rawUnit == "LEVEL" }.map { it.copy(weightKg = kgFor(it.rawValue, "LEVEL", scale)) })
+    }
+
+    suspend fun setWeightHint(sessionExerciseId: String, hint: String) {
+        val se = dao.sessionExercise(sessionExerciseId) ?: return
+        dao.upsertSessionExercise(se.copy(weightHint = hint))
+        if (planTouchable(se)) se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(weightHint = hint) } }
     }
 
     suspend fun setExerciseRest(sessionExerciseId: String, sec: Int) {
         val se = dao.sessionExercise(sessionExerciseId) ?: return
         dao.upsertSessionExercise(se.copy(restSec = sec))
-        se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(restSec = sec) } }
+        if (planTouchable(se)) se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(restSec = sec) } }
     }
 
     suspend fun setExerciseRepRange(sessionExerciseId: String, min: Int, max: Int) {
@@ -396,7 +517,7 @@ class TrainingRepository(
         val lo = minOf(min, max).coerceAtLeast(1)
         val hi = maxOf(min, max)
         dao.upsertSessionExercise(se.copy(repMin = lo, repMax = hi))
-        se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(repMin = lo, repMax = hi) } }
+        if (planTouchable(se)) se.planExerciseId?.let { pid -> updatePlanExercise(pid) { it.copy(repMin = lo, repMax = hi) } }
     }
 
     suspend fun pause(sessionId: String) {
@@ -419,10 +540,18 @@ class TrainingRepository(
         dao.upsertSession(s.copy(status = SessionStatus.FINISHED, activeMillis = s.elapsed(t), resumedAt = null, endedAt = t, updatedAt = t))
     }
 
-    suspend fun discard(sessionId: String) = db.withTransaction {
+    /** Laufendes Training verwerfen oder abgeschlossenes Training aus der Historie löschen. */
+    suspend fun deleteSession(sessionId: String) = db.withTransaction {
         dao.deleteSetsOfSession(sessionId)
         dao.deleteSessionExercisesOf(sessionId)
         dao.deleteSession(sessionId)
+    }
+
+    suspend fun discard(sessionId: String) = deleteSession(sessionId)
+
+    suspend fun touchSession(sessionId: String) {
+        val s = dao.sessionOnce(sessionId) ?: return
+        dao.upsertSession(s.copy(updatedAt = now()))
     }
 
     // ======================= Auswertung =======================
@@ -434,14 +563,14 @@ class TrainingRepository(
         val results = exercises.map { se ->
             val own = sets.filter { it.sessionExerciseId == se.id && !it.isWarmup }
             ExerciseResult(
-                exerciseId = se.exerciseId, isTest = se.isTest,
+                exerciseId = se.exerciseId, isTest = se.isTest || s.comeback > 0, // Wiedereinstieg zählt nie als Rekord
                 doneSets = own.filter { it.done }.map { SetPerf(it.reps, it.weightKg, it.rir) },
                 plannedSets = own.size,
             )
         }
         val history = exercises.associate { se ->
             se.exerciseId to dao.historySets(se.exerciseId, sessionId)
-                .filter { it.startedAt < s.startedAt }
+                .filter { it.startedAt < s.startedAt && it.comeback == 0 }
                 .groupBy { it.sessionId }.values.map { g -> g.map { SetPerf(it.reps, it.weightKg, it.rir) } }
         }
         return Stats.session(results, s.elapsed(now()), history)
@@ -464,22 +593,46 @@ class TrainingRepository(
         return CycleStats(sessions, per, total, prev)
     }
 
-    // ======================= Notizen / eigene Übungen =======================
+    /** Gelernte Sekunden pro Satz (inkl. Pause) je Übung. */
+    suspend fun learnedSecPerSet(): Map<String, Double> =
+        TrainingMath.learnSecPerSet(dao.doneSetTimes().map { Triple(it.exerciseId, it.sessionId, it.doneAt) })
+
+    /** Durchschnittliche echte Dauer der letzten 5 Trainings eines Plans (Minuten) oder null. */
+    suspend fun learnedPlanMinutes(planId: String): Int? {
+        val list = dao.lastSessionsOfPlan(planId, 5).filter { it.activeMillis > 5 * 60_000 }
+        if (list.isEmpty()) return null
+        return (list.sumOf { it.activeMillis } / list.size / 60_000).toInt()
+    }
+
+    // ======================= Notizen / eigene Übungen / Favoriten / Körpergewicht =======================
 
     suspend fun note(studioId: String, exerciseId: String): String = dao.note(studioId, exerciseId)?.note.orEmpty()
 
     suspend fun saveNote(studioId: String, exerciseId: String, text: String) =
         dao.upsertNote(ExerciseNoteEntity(studioId, exerciseId, text, now()))
 
-    suspend fun createCustomExercise(nameDe: String, nameEn: String, equipment: String?, primary: List<String>, secondary: List<String>, instructions: String): String {
-        val id = "custom_" + newId()
+    suspend fun saveCustomExercise(
+        id: String?, nameDe: String, nameEn: String, equipment: String?, primary: List<String>, secondary: List<String>,
+        instructions: String, imagePath: String?, compareId: String?, showImage: Boolean,
+    ): String {
+        val realId = id ?: ("custom_" + newId())
+        val compare = compareId?.let { catalog.get(it) }
         dao.upsertCustomExercise(
             CustomExerciseEntity(
-                id = id, nameDe = nameDe, nameEn = nameEn.ifBlank { nameDe }, equipment = equipment,
-                primaryMuscles = primary.joinToString(","), secondaryMuscles = secondary.joinToString(","),
-                mechanic = null, instructions = instructions, updatedAt = now(),
+                id = realId, nameDe = nameDe, nameEn = nameEn.ifBlank { nameDe }, equipment = equipment ?: compare?.equipment,
+                primaryMuscles = primary.ifEmpty { compare?.primary.orEmpty() }.joinToString(","),
+                secondaryMuscles = secondary.ifEmpty { if (primary.isEmpty()) compare?.secondary.orEmpty() else emptyList() }.joinToString(","),
+                mechanic = compare?.mechanic, instructions = instructions, updatedAt = now(),
+                imagePath = imagePath, compareId = compareId, showImage = showImage,
             )
         )
-        return id
+        return realId
     }
+
+    suspend fun toggleFavorite(exerciseId: String, on: Boolean) {
+        if (on) dao.upsertFavorite(FavoriteEntity(exerciseId, now())) else dao.deleteFavorite(exerciseId)
+    }
+
+    suspend fun addBodyweight(dateMs: Long, kg: Double) = dao.upsertBodyweight(BodyweightEntity(newId(), dateMs, kg, now()))
+    suspend fun deleteBodyweight(id: String) = dao.deleteBodyweight(id)
 }
