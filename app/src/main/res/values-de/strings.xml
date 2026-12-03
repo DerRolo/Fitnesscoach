@@ -539,6 +539,16 @@
     <string name="eq_all">Alle Geräte</string>
     <string name="eq_studio_n">Wie Studio · %1$d Geräte</string>
     <string name="eq_own_n">Eigene Auswahl · %1$d Geräte</string>
+    <string name="retry">Nochmal versuchen</string>
+    <string name="update_installing">Wird installiert … Android schließt die App dabei.</string>
+    <string name="update_not_installed">Update nicht installiert</string>
+    <string name="update_err_signature">Die installierte App ist mit einem anderen Schlüssel signiert (ältere Test-Version). Android lässt deshalb kein Update zu. Einmalig: Optionen → Daten &amp; Sync → Sicherung exportieren, App deinstallieren, neue APK von GitHub installieren, Sicherung importieren. Danach klappen Updates direkt.</string>
+    <string name="update_err_not_newer">Die heruntergeladene Version ist nicht neuer als die installierte.</string>
+    <string name="update_err_cancelled">Installation abgebrochen.</string>
+    <string name="update_err_storage">Zu wenig Speicherplatz für das Update.</string>
+    <string name="update_err_blocked">Android hat die Installation blockiert (z. B. Play Protect). Bitte dort erlauben.</string>
+    <string name="update_err_failed">Die Installation ist fehlgeschlagen.</string>
+    <string name="update_open_github">GitHub öffnen</string>
     <string-array name="cheers">
         <item>Sauber, geschafft!</item>
         <item>Stark gemacht!</item>

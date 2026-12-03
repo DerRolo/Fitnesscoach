@@ -19,6 +19,7 @@ Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „I
 
 ### Behoben
 - „Plan teilen“ konnte abbrechen, wenn sich das Menü schloss, bevor die Datei fertig war.
+- Update-Installation scheiterte still: Jetzt prüft die App vor dem Installieren Signatur und Version und zeigt jeden Fehler als Satz (z. B. „andere Signatur – einmalig neu installieren“). Während der Installation bleibt der Dialog offen; Android schließt die App dabei selbst.
 
 ### Intern
 - Datenbank Version 5 (Migration 4 → 5: Spalte `equipment` am Plan). Plan-Dateien zum Teilen enthalten die Plan-Ausrüstung.

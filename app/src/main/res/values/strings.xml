@@ -540,6 +540,16 @@
     <string name="eq_all">All equipment</string>
     <string name="eq_studio_n">Same as studio · %1$d items</string>
     <string name="eq_own_n">Custom · %1$d items</string>
+    <string name="retry">Try again</string>
+    <string name="update_installing">Installing … Android closes the app.</string>
+    <string name="update_not_installed">Update not installed</string>
+    <string name="update_err_signature">The installed app is signed with a different key (older test build), so Android refuses the update. Once: Options → Data &amp; sync → export backup, uninstall the app, install the new APK from GitHub, import the backup. After that, updates work directly.</string>
+    <string name="update_err_not_newer">The downloaded version is not newer than the installed one.</string>
+    <string name="update_err_cancelled">Installation cancelled.</string>
+    <string name="update_err_storage">Not enough storage for the update.</string>
+    <string name="update_err_blocked">Android blocked the installation (e.g. Play Protect). Please allow it there.</string>
+    <string name="update_err_failed">The installation failed.</string>
+    <string name="update_open_github">Open GitHub</string>
     <string-array name="cheers">
         <item>Nice, done!</item>
         <item>Great job!</item>

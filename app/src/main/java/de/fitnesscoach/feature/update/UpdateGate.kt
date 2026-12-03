@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.fitnesscoach.R
 import de.fitnesscoach.core.designsystem.Fc
@@ -35,7 +36,12 @@ import kotlinx.coroutines.launch
 /** Gefundenes Update, das als Pop-up angeboten wird. */
 object UpdateState {
     val offered = MutableStateFlow<UpdateInfo?>(null)
-    fun offer(info: UpdateInfo) { offered.value = info }
+    /** Bestätigungs-Dialog von Android, der aus dem Vordergrund gestartet werden soll */
+    val confirm = MutableStateFlow<android.content.Intent?>(null)
+    /** Fehler der Installation (Grund + Text von Android) */
+    val result = MutableStateFlow<Pair<InstallResult, String>?>(null)
+    @Volatile var dialogVisible = false
+    fun offer(info: UpdateInfo) { offered.value = info; result.value = null }
 }
 
 private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
@@ -60,9 +66,21 @@ fun UpdateGate() {
         }
     }
 
-    val info = offered ?: return
+    val failure by UpdateState.result.collectAsStateWithLifecycle()
+    val confirm by UpdateState.confirm.collectAsStateWithLifecycle()
+    var installing by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(confirm) {
+        confirm?.let { runCatching { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; UpdateState.confirm.value = null }
+    }
+    LaunchedEffect(failure) { if (failure != null) installing = false }
+
+    val info = offered ?: run { UpdateState.dialogVisible = false; return }
+    UpdateState.dialogVisible = true
+    val busy = progress >= 0 || installing
+    val close = { UpdateState.offered.value = null; UpdateState.result.value = null; UpdateState.dialogVisible = false }
     AlertDialog(
-        onDismissRequest = { if (progress < 0) UpdateState.offered.value = null },
+        onDismissRequest = { if (!busy) close() },
         containerColor = c.card,
         title = { Text(stringResource(R.string.update_available, info.version), fontWeight = FontWeight.Bold) },
         text = {
@@ -71,26 +89,56 @@ fun UpdateGate() {
                     LinearProgressIndicator(progress = { progress }, color = c.accent)
                     Text(stringResource(R.string.downloading), color = c.textDim)
                 }
+                if (installing) {
+                    LinearProgressIndicator(color = c.accent)
+                    Text(stringResource(R.string.update_installing), color = c.textDim)
+                }
                 if (error) Text(stringResource(R.string.update_failed), color = c.danger)
-                Text(info.notes.replace("###", "").replace("##", "").trim(), color = c.text)
+                failure?.let { (r, msg) ->
+                    Text(stringResource(R.string.update_not_installed), color = c.danger, fontWeight = FontWeight.Bold)
+                    Text(stringResource(r.text), color = c.text)
+                    if (msg.isNotBlank()) Text(msg, color = c.textDim, fontSize = 12.sp)
+                }
+                if (failure == null) Text(info.notes.replace("###", "").replace("##", "").trim(), color = c.text)
             }
         },
         confirmButton = {
-            Button(enabled = progress < 0, onClick = {
+            val f = failure?.first
+            if (f == InstallResult.SIGNATURE || f == InstallResult.NOT_NEWER) {
+                // einmalig von Hand: Release-Seite öffnen
+                Button(onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(container.updates.releasesUrl))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }) { Text(stringResource(R.string.update_open_github)) }
+            } else Button(enabled = !busy, onClick = {
                 if (!container.updates.canInstall()) {
                     container.updates.openInstallPermissionSettings()
                 } else {
-                    progress = 0f; error = false
+                    progress = 0f; error = false; UpdateState.result.value = null
                     scope.launch {
-                        val f = container.updates.download(info) { p -> progress = p }
-                        if (f == null) { error = true; progress = -1f }
-                        else { container.updates.install(f); progress = -1f; UpdateState.offered.value = null }
+                        val apk = container.updates.download(info) { p -> progress = p }
+                        progress = -1f
+                        if (apk == null) { error = true; return@launch }
+                        when (container.updates.precheck(apk)) {
+                            UpdateManager.Precheck.SIGNATURE_MISMATCH -> UpdateState.result.value = InstallResult.SIGNATURE to ""
+                            UpdateManager.Precheck.NOT_NEWER -> UpdateState.result.value = InstallResult.NOT_NEWER to ""
+                            UpdateManager.Precheck.INVALID -> error = true
+                            UpdateManager.Precheck.OK -> {
+                                installing = true
+                                runCatching { container.updates.install(apk) }
+                                    .onFailure { e -> installing = false; UpdateState.result.value = InstallResult.FAILED to (e.message ?: "") }
+                            }
+                        }
                     }
                 }
-            }) { Text(stringResource(R.string.install)) }
+            }) { Text(stringResource(if (failure != null) R.string.retry else R.string.install)) }
         },
         dismissButton = {
-            TextButton(enabled = progress < 0, onClick = { UpdateState.offered.value = null }) { Text(stringResource(R.string.later)) }
+            TextButton(enabled = !busy, onClick = { close() }) { Text(stringResource(if (failure != null) R.string.close else R.string.later)) }
         },
     )
 }

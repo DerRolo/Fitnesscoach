@@ -460,6 +460,8 @@ Optionen → Health Connect (eigener Screen): Zugriff verwalten · Alle aktivier
 - Beim Start (max. alle 6 h) + Knopf in Optionen: GitHub-Releases-API des öffentlichen Repos abfragen, Version vergleichen.
 - Neues Update → Pop-up mit Bild: „Update verfügbar: 1.4“, Changelog-Auszug, [Installieren] [Später]. „Später“ → beim nächsten App-Start wieder.
 - Installieren: APK im Hintergrund laden (Fortschritt), Installation per `PackageInstaller` starten → Android-Bestätigung (1 Tap, technisch nicht vermeidbar) → nach Installation Benachrichtigung „Update installiert – Öffnen“ (Android startet die App nicht selbst neu).
+- **Vor der Installation (2.0):** Signatur und Versionsnummer der geladenen APK werden mit der installierten App verglichen. Passt die Signatur nicht (z. B. alte Test-Version mit anderem Schlüssel), wird nicht installiert, sondern erklärt, wie man einmalig neu installiert (Sicherung exportieren → deinstallieren → APK von GitHub → Sicherung importieren), Knopf „GitHub öffnen“.
+- Jeder Fehler von Android (abgebrochen, blockiert, Speicher, Konflikt) erscheint als Satz im Dialog bzw. als Benachrichtigung. Bei Erfolg beendet Android die App selbst; danach „Update installiert – Öffnen“.
 - Changelog-Screen in Optionen: alle Versionen aus `CHANGELOG.md` (im APK mitgeliefert) + ggf. neuere aus GitHub.
 
 ---
