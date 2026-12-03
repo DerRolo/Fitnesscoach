@@ -27,7 +27,7 @@ val copyChangelog by tasks.registering(Copy::class) {
 
 android {
     namespace = "de.fitnesscoach"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "de.fitnesscoach"

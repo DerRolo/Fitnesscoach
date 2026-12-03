@@ -20,6 +20,7 @@ Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „I
 ### Intern
 - Datenbank Version 4 (Migration 3 → 4: Tabellen `goal`, `measurement`, Spalten `avgHr`/`maxHr` am Training). Sync-Ordner `goals/`, `measurements/`; Backups enthalten beides.
 - FileProvider nur für den Cache-Ordner `share/`.
+- Build: Android Gradle Plugin 8.9.1 und compileSdk 36 (von Health Connect 1.1.0 verlangt); targetSdk bleibt 35.
 
 ## [1.8] – 2026-12-03
 ### Neu
