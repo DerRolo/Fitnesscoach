@@ -138,6 +138,12 @@ object TrainingMath {
     /** Erste Wiedereinstiegs-Stufe bei ≥ 4 Wochen: ein Satz weniger. */
     fun comebackSets(sets: Int, daysOff: Int, stage: Int): Int = if (daysOff >= 28 && stage == 1) (sets - 1).coerceAtLeast(2).coerceAtMost(sets) else sets
 
+    /** Leichte Woche (Deload): etwa 60 % der Sätze, mindestens einer. */
+    fun deloadSets(sets: Int): Int = kotlin.math.ceil(sets * 0.6).toInt().coerceIn(1, sets.coerceAtLeast(1))
+
+    /** Gewichtsfaktor der leichten Woche. */
+    const val DELOAD_FACTOR = 0.9
+
     /** e1RM-Verlauf stagniert: in den letzten [n] Trainings kein neuer Bestwert. */
     fun stagnates(e1rmPerSession: List<Double>, n: Int = 4): Boolean {
         if (e1rmPerSession.size < n + 1) return false

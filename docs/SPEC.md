@@ -211,9 +211,28 @@ Knopf **„Weiter“** → Speichern, Backup, Sync (Sync-Punkt dreht sich) → z
   - **Beste Wiederholungen** (bei Körpergewichtsübungen)
 - Zeitraum: 1 M · 3 M · 6 M · 1 J · Alles. Tippen auf Punkt → Details des Trainings.
 - Rekord-Punkte als 🏆 markiert. Wiedereinstiegs-Trainings je nach Option ausgeblendet/grau.
-- **Übersicht:** Trainings pro Woche (Balken), Volumen pro Woche, Streak-Verlauf, Muskelgruppen-Verteilung der letzten 4 Wochen.
+- **Übersicht:** Streak, Trainings pro Woche (Balken), Volumen pro Woche, **Muskel-Belastung** (7.3), **Ziele** (7.4), **Studio-Statistik** (je Studio: Trainings gesamt/30 Tage, Ø Dauer, meist genutzter Wochentag + Tageszeit, Ø Puls), **CSV-Export** aller Sätze (13.4).
 - **Historie:** Liste aller Trainings (Monats-Scrollbar). Tippen → Detail, im Aktionsmenü **Bearbeiten** (Sätze nachträglich korrigieren) und Löschen.
+- **Körper** mit Unter-Reitern **Gewicht · Maße · Schritte** (Schritte nur mit Health-Connect-Freigabe, 13.3).
 - **Körpergewicht:** Karte mit „Aktuelles Gewicht“, optional **Zielgewicht** (gestrichelte Linie im Plot), Knopf „Aktualisieren“ (Eintrag Datum + kg; Komma/Punkt). Plot mit Auswahl Tageswerte/Wochenmittel und Zeitraum.
+
+### 7.3 Muskel-Belastung pro Woche **[FEST, 1.9]**
+- Männchen (vorne + hinten) eingefärbt nach Arbeitssätzen je Muskel und Woche: Hauptmuskel = 1 Satz, Hilfsmuskel = ½. Umschalter „Letzte 7 Tage“ / „Ø 4 Wochen“.
+- Liste aller Muskeln mit Sätzen/Woche und Balken mit grünem Zielbereich **10–20 Sätze**; darunter grau, darüber rot.
+- Muskel am Männchen antippen → Liste zeigt nur diesen; nochmal tippen → alle. Zwei Finger zoomen.
+- Wiedereinstieg / leichte Woche zählen nur mit Option „Wiedereinstieg in Statistik“.
+
+### 7.4 Ziele mit Prognose **[FEST, 1.9]**
+- Je Übung ein Ziel: **Max. Gewicht** oder **e1RM** in kg (Fortschritt → Übungen → „Ziel setzen“). Ausgangswert = Stand beim Anlegen.
+- Fortschrittsbalken Ausgangswert → Ziel; Ziellinie im Diagramm bei passender Messgröße.
+- Prognose: lineare Regression über die Trainings der letzten 120 Tage (mind. 3 Trainings über ≥ 2 Wochen). Kein Aufwärtstrend oder > 2 Jahre → „keine Prognose“.
+- Beim Beenden eines Trainings wird geprüft, ob Ziele erreicht sind („Erreicht am …“). Wiedereinstieg / leichte Woche zählen nicht.
+- Alle Ziele zusätzlich unter Fortschritt → Übersicht. Löschen weich (`deleted`), damit der Sync es nicht zurückholt.
+
+### 7.5 Körpermaße **[FEST, 1.9]**
+- Brust, Taille, Hüfte, Oberarm, Oberschenkel, Wade, Hals (cm) und Körperfett (%). Auswahl als Chips (• = hat Einträge).
+- Karte: aktueller Wert, Veränderung seit erstem Eintrag, Verlauf (3 M · 6 M · 1 J · Alles). Eintragen mit Komma/Punkt; Löschen mit „Rückgängig“.
+- Fortschrittsfotos: bewusst noch nicht (ROADMAP).
 
 ---
 
@@ -361,6 +380,13 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 - Plan-Rotation: „Heute dran: Pull“ (der am längsten nicht gemachte Plan des Studios).
 - Muskelgruppe seit ≥ 10 Tagen nicht trainiert → passenden Plan/Generator vorschlagen.
 - Übung stagniert (e1RM 4 Trainings ohne Anstieg) → Hinweis im Aktionsmenü „Fortschritt“ (Gewicht reduzieren / Variante).
+- Viele Wochen am Stück trainiert → leichte Woche vorschlagen (12.4).
+
+### 12.4 Leichte Woche (Deload) **[FEST, 1.9]**
+- Karte auf dem Start-Reiter, wenn **X Wochen am Stück** trainiert wurde (Option, Standard 6, 3–16) **oder** ≥ 4 Wochen am Stück und ≥ 3 Übungen stagnieren. Gezählt wird ab der letzten leichten Woche bzw. dem letzten Wiedereinstieg. „Später“/Wegwischen → in der nächsten Kalenderwoche wieder.
+- „Leichte Woche starten“ → 7 Tage lang: Sätze ≈ 60 % (aufgerundet, mind. 1), Gewicht 90 % (auf das Geräteraster gerundet). Karte „Leichte Woche läuft – noch n Tage“, Tippen → vorzeitig beenden.
+- Technisch: Wiedereinstiegs-Feld der Trainings mit eigener Stufe 9 (`DELOAD_STAGE`) → zählt nie für Rekorde, Statistik (außer Option), Stagnation und Ziele. Danach starten die Vorschläge beim letzten normalen Stand (ohne Steigerung).
+- Abschaltbar: Optionen → Vorschläge → „Leichte Woche vorschlagen“.
 
 ### 12.1 Erinnerungen per Benachrichtigung **[FEST]**
 - Funktionieren **komplett lokal auf dem Handy, auch wenn die App geschlossen ist** (WorkManager, täglich zur eingestellten Uhrzeit prüfen; nach Neustart des Handys automatisch wieder aktiv). Kein Server, kein Internet nötig.
@@ -386,6 +412,8 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 /device_levels/<studioId>.json               Gerätestufen
 /bodyweight/<id>.json                        Körpergewicht
 /favorites.json                              Favoriten
+/goals/<id>.json                             Übungsziele (1.9)
+/measurements/<id>.json                      Körpermaße (1.9)
 ```
 - Ein Sync = ein Commit über die Git-Data-API. Änderungen werden per Git-Blob-SHA erkannt (lokaler Stand in `sync_state.json`).
 - Konflikte: nur eine Seite geändert → diese gewinnt; beide geändert → neueres `updatedAt` gewinnt, Listen (Notizen, Stufen, Favoriten) werden vereinigt.
@@ -401,9 +429,16 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 
 ### 13.3 Health Connect **[FEST, 1.8]**
 Optionen → Health Connect (eigener Screen): Zugriff verwalten · Alle aktivieren · Im Hintergrund abgleichen (alle 6 h) · **Von Health Connect übernehmen:** Körpergewicht (fremde Apps, z. B. Waage) · **In Health Connect speichern:** Trainings (Krafttraining mit Beginn, Ende, Planname) und Körpergewicht.
-- Nur Daten, die die App selbst hat bzw. nutzt. Ernährung, Schritte, Herzfrequenz → ROADMAP.
+- **Lesen (1.9):** **Herzfrequenz im Training** – Ø und Maximum im Zeitraum Start–Ende des Trainings, gespeichert am Training (`avgHr`, `maxHr`), gezeigt in der Zusammenfassung, Studio-Statistik und CSV. Abfrage beim Öffnen der Zusammenfassung (sofort und nach 30 s) und beim Abgleich für Trainings der letzten 3 Tage. **Schritte** – nur Anzeige (Fortschritt → Körper → Schritte, 14 Tage), nichts wird gespeichert.
+- Herzfrequenz und Schritte werden nie geschrieben. Ernährung, Schlaf → ROADMAP.
 - Export per `clientRecordId` (kein Doppelt-Speichern), gelöschte Einträge werden beim nächsten Abgleich auch dort gelöscht; übernommene Gewichte werden nicht zurückgeschrieben.
 - Abgleich ca. 20 s nach Änderungen an Trainings/Körpergewicht, wenn eingeschaltet.
+
+### 13.4 Export und Plan teilen **[FEST, 1.9]**
+- **CSV:** Fortschritt → Übersicht → „Alle Sätze als CSV exportieren“ → Speicherort wählen. Eine Zeile pro erledigtem Satz: Datum, Uhrzeit, Studio, Plan, Übung, Übungs-ID, Satz, Aufwärmsatz, Wdh., Gewicht (kg), RIR, Art (Normal/Wiedereinstieg/Leichte Woche), Dauer, Ø/Max Puls. Semikolon, UTF-8 mit BOM, Dezimalkomma bei Deutsch.
+- **Plan teilen:** Plan-Aktionsmenü → „Plan teilen“ → Teilen-Dialog des Systems mit `<Name>.fcplan.json` (Format `fitnesscoach-plan`, Version 1). Enthält nur die Plan-Struktur (Übungen, Sätze, Wdh., Pause, Aufwärmen, Hinweis, Notiz) und eigene Übungen ohne Foto – **keine** Gewichte, Historie oder persönliche Daten. Stufen → kg.
+- **Plan importieren:** letzte Pager-Seite „Plan importieren“ → Datei wählen → neuer Plan im aktuellen Studio. Eigene Übungen werden nur angelegt, wenn es sie noch nicht gibt.
+- Datei-Freigabe über `FileProvider` nur für den Cache-Ordner `share/`.
 
 ## 14. Updates
 - Beim Start (max. alle 6 h) + Knopf in Optionen: GitHub-Releases-API des öffentlichen Repos abfragen, Version vergleichen.
@@ -421,10 +456,10 @@ Optionen → Health Connect (eigener Screen): Zugriff verwalten · Alle aktivier
 
 ## 16. Etappenplan **[erledigt]**
 
-Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version); **1.7** setzt das erste Feedback aus dem Test um, **1.8** bringt die gemeinsame Trainingswoche und Health Connect (siehe CHANGELOG).
+Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version); **1.7** setzt das erste Feedback aus dem Test um, **1.8** bringt die gemeinsame Trainingswoche und Health Connect, **1.9** die ersten Roadmap-Punkte (Muskel-Belastung, leichte Woche, Ziele, Körpermaße, Export, Studio-Statistik, Puls und Schritte) (siehe CHANGELOG).
 Grundgerüst, Ersteinrichtung, Studios/Pläne/Training, Pausentimer, Update-Pop-up · GitHub-Sync + lokale Backups · Fortschritt, Rekorde, Historie, Körpergewicht · Progression, RIR, lbs, Gerätestufen, Notizen · Kopieren, Aufwärmsätze, eigene Übungen mit Foto · Wiedereinstieg, Vorschlagskarten, Erinnerungen · Plan-Generator, gelernte Dauer · Hintergründe, deutsche Anleitungen für alle Übungen.
 
-Weitere Versionen (1.9 …) nur nach neuen Wünschen; Ideen sammelt docs/ROADMAP.md.
+Weitere Versionen (2.0 …) nur nach neuen Wünschen; Ideen sammelt docs/ROADMAP.md.
 
 ---
 

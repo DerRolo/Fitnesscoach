@@ -107,9 +107,9 @@ fun ProgressScreen(nav: NavHostController) {
         Spacer(Modifier.padding(4.dp))
         when (tab) {
             0 -> ExerciseProgressContent(nav, null, Modifier.weight(1f))
-            1 -> OverviewContent(Modifier.weight(1f))
+            1 -> OverviewContent(nav, Modifier.weight(1f))
             2 -> HistoryContent(nav, Modifier.weight(1f))
-            else -> BodyweightContent(Modifier.weight(1f))
+            else -> BodyContent(Modifier.weight(1f))
         }
     }
 }
@@ -137,6 +137,7 @@ private fun ExerciseProgressContent(nav: NavHostController, fixedId: String?, mo
     var metric by rememberSaveable { mutableIntStateOf(0) }
     var range by rememberSaveable { mutableIntStateOf(1) }
     var picker by remember { mutableStateOf(false) }
+    val goals by container.repo.dao.goals().collectAsStateWithLifecycle(initialValue = emptyList())
 
     LockedLazyColumn(modifier, contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (exId == null) {
@@ -148,6 +149,10 @@ private fun ExerciseProgressContent(nav: NavHostController, fixedId: String?, mo
         val days = RANGES[range]
         val pts = if (days == 0) all else all.filter { it.t >= now() - TimeUnit.DAYS.toMillis(days.toLong()) }
         val m = Metric.entries[metric]
+        val goal = goals.firstOrNull { it.exerciseId == exId }
+        val goalLine = goal?.takeIf {
+            (m == Metric.MAX && it.metric == de.fitnesscoach.data.GoalMetric.WEIGHT) || (m == Metric.E1RM && it.metric == de.fitnesscoach.data.GoalMetric.E1RM)
+        }?.targetKg
         item {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card)
@@ -175,10 +180,11 @@ private fun ExerciseProgressContent(nav: NavHostController, fixedId: String?, mo
                         if (isBest) best = y
                         ChartPoint(p.t, y, highlight = isBest && pts.size > 1, dim = p.comeback)
                     }
-                    LineChart(chart, yFormat = { Fmt.num(it, lang).take(6) }, onTap = { i -> nav.navigate(Routes.summary(pts[i].sessionId, false)) })
+                    LineChart(chart, target = goalLine, yFormat = { Fmt.num(it, lang).take(6) }, onTap = { i -> nav.navigate(Routes.summary(pts[i].sessionId, false)) })
                 }
             }
         }
+        item { GoalCard(exId, exercisePoints(sets, exId, includeComeback = false), goal) }
         item {
             val normal = all.filter { !it.comeback }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -224,7 +230,7 @@ private fun RecordRow(label: String, value: String?) {
 }
 
 @Composable
-private fun OverviewContent(modifier: Modifier) {
+private fun OverviewContent(nav: NavHostController, modifier: Modifier) {
     val c = Fc.colors
     val container = LocalContainer.current
     val settings = LocalSettings.current
@@ -240,10 +246,9 @@ private fun OverviewContent(modifier: Modifier) {
     val volumePerWeek = weeks.map { w -> use.filter { weekOf(it.startedAt) == w }.sumOf { it.reps * it.weightKg } / 1000.0 }
     val labels = weeks.map { "%02d.%02d".format(it.dayOfMonth, it.monthValue) }
     val streak = Streak.compute(times)
-    val since = now() - TimeUnit.DAYS.toMillis(28)
-    val muscleSets = mutableMapOf<String, Int>()
-    use.filter { it.startedAt >= since }.forEach { s -> container.catalog.get(s.exerciseId)?.primary?.forEach { m -> muscleSets[m] = (muscleSets[m] ?: 0) + 1 } }
-    val maxMuscle = muscleSets.values.maxOrNull() ?: 1
+    val goals by container.repo.dao.goals().collectAsStateWithLifecycle(initialValue = emptyList())
+    val sessions by container.repo.dao.finishedSessions().collectAsStateWithLifecycle(initialValue = emptyList())
+    val exportCsv = rememberCsvExport()
 
     LockedLazyColumn(modifier, contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -257,16 +262,17 @@ private fun OverviewContent(modifier: Modifier) {
         item { FcCard(Modifier.fillMaxWidth()) { BarChart(trainingsPerWeek, labels) } }
         item { SectionTitle(stringResource(R.string.volume_per_week_chart)) }
         item { FcCard(Modifier.fillMaxWidth()) { BarChart(volumePerWeek, labels, valueFormat = { Fmt.num(it, lang).take(4) }) } }
-        item { SectionTitle(stringResource(R.string.muscle_distribution)) }
-        if (muscleSets.isEmpty()) item { Text(stringResource(R.string.no_data_range), color = c.textDim) }
-        muscleSets.entries.sortedByDescending { it.value }.forEach { (m, n) ->
-            item {
-                Column {
-                    Row { Text(Labels.muscle(m), color = c.text, modifier = Modifier.weight(1f)); Text(stringResource(R.string.n_sets, n), color = c.textDim) }
-                    HBar(n.toFloat() / maxMuscle)
-                }
-            }
+        item { SectionTitle(stringResource(R.string.muscle_load)) }
+        item { MuscleLoadCard(use) }
+        item { SectionTitle(stringResource(R.string.goals) + " 🎯") }
+        item { GoalsOverview(nav, sets, goals) }
+        item { SectionTitle(stringResource(R.string.studio_stats)) }
+        item { StudioStatsCard(sessions) }
+        item { SectionTitle(stringResource(R.string.export)) }
+        item {
+            de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.export_csv), Modifier.fillMaxWidth()) { exportCsv() }
         }
+        item { Text(stringResource(R.string.export_csv_hint), color = c.textDim, fontSize = 14.sp) }
     }
 }
 
@@ -285,12 +291,30 @@ private fun HistoryContent(nav: NavHostController, modifier: Modifier) {
             FcCard(Modifier.fillMaxWidth(), onClick = { nav.navigate(Routes.summary(s.id, fresh = false)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(s.planName + if (s.comeback > 0) " · " + stringResource(R.string.comeback_label) else "", color = c.text, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                        Text(s.planName + when { s.isDeload -> " · " + stringResource(R.string.deload_label); s.comeback > 0 -> " · " + stringResource(R.string.comeback_label); else -> "" }, color = c.text, fontWeight = FontWeight.Bold, fontSize = 19.sp)
                         Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(s.startedAt)), color = c.textDim)
                     }
                     Text(Fmt.duration(s.activeMillis), color = c.accent, fontWeight = FontWeight.Bold)
                 }
             }
+        }
+    }
+}
+
+/** Reiter Körper: Gewicht · Maße · (Schritte, wenn Health Connect freigegeben). */
+@Composable
+private fun BodyContent(modifier: Modifier) {
+    val settings = LocalSettings.current
+    val steps = settings.on(Feature.HC_READ_STEPS)
+    var sub by rememberSaveable { mutableIntStateOf(0) }
+    val labels = listOfNotNull(stringResource(R.string.weight), stringResource(R.string.measurements), if (steps) stringResource(R.string.steps) else null)
+    if (sub >= labels.size) sub = 0
+    Column(modifier) {
+        SegmentTabs(labels, sub, Modifier.padding(horizontal = Dim.pad)) { sub = it }
+        when (sub) {
+            0 -> BodyweightContent(Modifier.weight(1f))
+            1 -> MeasurementsContent(Modifier.weight(1f))
+            else -> LockedLazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Dim.pad)) { item { StepsCard() } }
         }
     }
 }

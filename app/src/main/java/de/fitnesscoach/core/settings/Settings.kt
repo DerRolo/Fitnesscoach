@@ -54,6 +54,7 @@ enum class Feature(
     SUG_MUSCLE("f_sug_muscle", true, SettingCategory.SUGGESTIONS, R.string.f_sug_muscle),
     SUG_STAGNATION("f_sug_stagnation", true, SettingCategory.SUGGESTIONS, R.string.f_sug_stagnation),
     COMEBACK_OFFER("f_comeback", true, SettingCategory.SUGGESTIONS, R.string.f_comeback, R.string.f_comeback_desc),
+    DELOAD_OFFER("f_deload", true, SettingCategory.SUGGESTIONS, R.string.f_deload, R.string.f_deload_desc),
     COMEBACK_IN_STATS("f_comeback_stats", false, SettingCategory.SUGGESTIONS, R.string.f_comeback_stats),
     REMINDERS("f_reminders", true, SettingCategory.SUGGESTIONS, R.string.f_reminders, R.string.f_reminders_desc),
     REMINDER_STREAK("f_rem_streak", true, SettingCategory.SUGGESTIONS, R.string.f_rem_streak),
@@ -65,6 +66,8 @@ enum class Feature(
     HC_READ_WEIGHT("f_hc_read_weight", false, SettingCategory.HEALTH, R.string.f_hc_read_weight, R.string.f_hc_read_weight_desc),
     HC_WRITE_WEIGHT("f_hc_write_weight", false, SettingCategory.HEALTH, R.string.f_hc_write_weight, R.string.f_hc_write_weight_desc),
     HC_WRITE_WORKOUTS("f_hc_write_workouts", false, SettingCategory.HEALTH, R.string.f_hc_write_workouts, R.string.f_hc_write_workouts_desc),
+    HC_READ_HEART_RATE("f_hc_read_hr", false, SettingCategory.HEALTH, R.string.f_hc_read_hr, R.string.f_hc_read_hr_desc),
+    HC_READ_STEPS("f_hc_read_steps", false, SettingCategory.HEALTH, R.string.f_hc_read_steps, R.string.f_hc_read_steps_desc),
     AUTO_UPDATE_CHECK("f_update_check", true, SettingCategory.UPDATES, R.string.f_update_check),
 }
 
@@ -76,6 +79,7 @@ enum class Level(
     GET_READY_VOLUME("l_get_ready", 50, SettingCategory.SOUND, R.string.l_get_ready),
     REST_END_VOLUME("l_rest_end", 50, SettingCategory.SOUND, R.string.l_rest_end),
     COMEBACK_DAYS("l_comeback_days", 14, SettingCategory.SUGGESTIONS, R.string.l_comeback_days, 7, 60, " d"),
+    DELOAD_WEEKS("l_deload_weeks", 6, SettingCategory.SUGGESTIONS, R.string.l_deload_weeks, 3, 16, " W"),
     REMINDER_HOUR("l_reminder_hour", 18, SettingCategory.SUGGESTIONS, R.string.l_reminder_hour, 6, 22, ":00"),
     /** Wochenziel bei gemeinsamer Trainingswoche über alle Studios. */
     SHARED_WEEK_TARGET("l_shared_week_target", 3, SettingCategory.TRAINING, R.string.l_shared_week_target, 1, 14, ""),
@@ -102,6 +106,10 @@ data class AppSettings(
     val comebackDaysOff: Int = 0,
     val dismissedCards: Set<String> = emptySet(),
     val lastBreakReminder: Long = 0L,
+    /** leichte Woche aktiv bis (0 = keine) */
+    val deloadUntil: Long = 0L,
+    /** Beginn der letzten leichten Woche bzw. „Später“-Zeitpunkt – ab hier wird neu gezählt */
+    val lastDeloadAt: Long = 0L,
 ) {
     fun on(f: Feature): Boolean = features[f] ?: f.default
     fun level(l: Level): Int = levels[l] ?: l.default
@@ -121,6 +129,8 @@ class SettingsRepository(private val context: Context) {
         val comebackDays = intPreferencesKey("comeback_days_off")
         val dismissed = stringSetPreferencesKey("dismissed_cards")
         val lastBreakReminder = longPreferencesKey("last_break_reminder")
+        val deloadUntil = longPreferencesKey("deload_until")
+        val lastDeloadAt = longPreferencesKey("last_deload_at")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -139,6 +149,8 @@ class SettingsRepository(private val context: Context) {
             comebackDaysOff = p[K.comebackDays] ?: 0,
             dismissedCards = p[K.dismissed] ?: emptySet(),
             lastBreakReminder = p[K.lastBreakReminder] ?: 0L,
+            deloadUntil = p[K.deloadUntil] ?: 0L,
+            lastDeloadAt = p[K.lastDeloadAt] ?: 0L,
         )
     }
 
@@ -151,6 +163,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setComebackQueue(q: List<Double>, daysOff: Int) = context.dataStore.edit {
         it[K.comebackQueue] = q.joinToString(";"); it[K.comebackDays] = daysOff
     }
+    suspend fun setDeload(until: Long, lastAt: Long) = context.dataStore.edit { it[K.deloadUntil] = until; it[K.lastDeloadAt] = lastAt }
     suspend fun dismissCard(key: String) = context.dataStore.edit { it[K.dismissed] = (it[K.dismissed] ?: emptySet()) + key }
     suspend fun setLastBreakReminder(t: Long) = context.dataStore.edit { it[K.lastBreakReminder] = t }
     suspend fun setLanguage(lang: String) = context.dataStore.edit { it[K.language] = lang }

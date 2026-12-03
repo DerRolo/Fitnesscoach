@@ -8,6 +8,8 @@ import de.fitnesscoach.core.settings.Level
 import de.fitnesscoach.core.util.now
 import de.fitnesscoach.data.ALL_STUDIOS
 import de.fitnesscoach.data.Comeback
+import de.fitnesscoach.data.db.DELOAD_STAGE
+import de.fitnesscoach.domain.Deload
 import de.fitnesscoach.data.db.CycleEntity
 import de.fitnesscoach.data.db.PlanEntity
 import de.fitnesscoach.data.db.PlanExerciseEntity
@@ -62,7 +64,7 @@ data class HomeState(
     val cycleComplete get() = target > 0 && doneCount >= target
 }
 
-enum class CardKind { COMEBACK, STREAK, MUSCLE }
+enum class CardKind { COMEBACK, STREAK, MUSCLE, DELOAD, DELOAD_ACTIVE }
 
 /** Vorschlagskarte (SPEC 12). planIndex = Seite im Pager, zu der die Karte springt. */
 data class SuggestionCard(val key: String, val kind: CardKind, val number: Int, val muscle: String? = null, val planIndex: Int? = null)
@@ -159,6 +161,24 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         if (s.on(Feature.COMEBACK_OFFER) && days != null && days >= s.level(Level.COMEBACK_DAYS)) {
             out += SuggestionCard("comeback_$week", CardKind.COMEBACK, days, planIndex = st.nextIndex)
         }
+        // leichte Woche (SPEC 12.4)
+        if (s.deloadUntil > now()) {
+            val left = TimeUnit.MILLISECONDS.toDays(s.deloadUntil - now()).toInt() + 1
+            out += SuggestionCard("deload_active_${s.deloadUntil}", CardKind.DELOAD_ACTIVE, left)
+        } else if (s.on(Feature.DELOAD_OFFER) && s.comebackQueue.isEmpty() && sets.isNotEmpty()) {
+            val normal = sets.filter { it.comeback == 0 }
+            val lastBreak = sets.filter { it.comeback > 0 }.maxOfOrNull { it.startedAt } ?: 0L
+            val weeks = Deload.weeksInRow(normal.map { it.startedAt }.distinct(), maxOf(s.lastDeloadAt, lastBreak))
+            val stagnating = Deload.stagnating(
+                normal.groupBy { it.exerciseId }.mapValues { (_, l) ->
+                    l.groupBy { it.sessionId }.values.sortedBy { it.first().startedAt }
+                        .map { g -> g.mapNotNull { TrainingMath.e1rm(it.weightKg, it.reps, it.rir) }.maxOrNull() ?: 0.0 }
+                }
+            )
+            if (weeks >= s.level(Level.DELOAD_WEEKS) || (weeks >= 4 && stagnating >= 3)) {
+                out += SuggestionCard("deload_$week", CardKind.DELOAD, weeks)
+            }
+        }
         val dow = LocalDate.now().dayOfWeek
         if (s.on(Feature.SUG_STREAK) && st.streak.weeks > 0 && !st.streak.currentWeekDone &&
             dow >= DayOfWeek.FRIDAY && st.plans.isNotEmpty()
@@ -234,6 +254,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     /** Wiedereinstieg prüfen (SPEC 9.6): laufende Stufen fortsetzen oder bei langer Pause fragen. */
     suspend fun decideStart(): StartDecision {
         val s = c.settings.current()
+        if (s.deloadUntil > now()) return StartDecision.Go(Comeback(DELOAD_STAGE, TrainingMath.DELOAD_FACTOR, 0))
         if (s.comebackQueue.isNotEmpty()) {
             val total = TrainingMath.comebackFactors(s.comebackDaysOff).size.coerceAtLeast(s.comebackQueue.size + 1)
             val stage = total - s.comebackQueue.size + 1
@@ -247,13 +268,22 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
 
     suspend fun startSession(planId: String, comeback: Comeback?): String {
         val s = c.settings.current()
-        if (comeback != null) {
+        if (comeback != null && comeback.stage != DELOAD_STAGE) {
             // verbrauchte Stufe aus der Warteschlange entfernen bzw. neue Warteschlange anlegen
             val queue = if (s.comebackQueue.isNotEmpty()) s.comebackQueue.drop(1)
             else TrainingMath.comebackFactors(comeback.daysOff).ifEmpty { listOf(0.85) }.drop(1)
             c.settings.setComebackQueue(queue, comeback.daysOff)
         }
         return c.repo.startSession(planId, comeback)
+    }
+
+    /** Leichte Woche starten: 7 Tage lang weniger Sätze und etwas weniger Gewicht. */
+    fun startDeload() = viewModelScope.launch {
+        c.settings.setDeload(now() + TimeUnit.DAYS.toMillis(7), now())
+    }
+
+    fun endDeload() = viewModelScope.launch {
+        c.settings.setDeload(0L, c.settings.current().lastDeloadAt)
     }
 
     fun declineComeback() = viewModelScope.launch { c.settings.setComebackQueue(emptyList(), 0) }

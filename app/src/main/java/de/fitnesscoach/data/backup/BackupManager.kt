@@ -12,6 +12,8 @@ import de.fitnesscoach.data.db.CycleEntity
 import de.fitnesscoach.data.db.DeviceScaleEntity
 import de.fitnesscoach.data.db.ExerciseNoteEntity
 import de.fitnesscoach.data.db.FavoriteEntity
+import de.fitnesscoach.data.db.GoalEntity
+import de.fitnesscoach.data.db.MeasurementEntity
 import de.fitnesscoach.data.db.PlanEntity
 import de.fitnesscoach.data.db.PlanExerciseEntity
 import de.fitnesscoach.data.db.SessionEntity
@@ -45,6 +47,8 @@ data class DataBundle(
     val bodyweight: List<BodyweightEntity> = emptyList(),
     val deviceScales: List<DeviceScaleEntity> = emptyList(),
     val favorites: List<FavoriteEntity> = emptyList(),
+    val goals: List<GoalEntity> = emptyList(),
+    val measurements: List<MeasurementEntity> = emptyList(),
 )
 
 data class BackupInfo(val file: File, val time: Long, val sizeKb: Long)
@@ -61,6 +65,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         sessions = dao.allSessions(), sessionExercises = dao.allSessionExercises(), sets = dao.allSets(),
         customExercises = dao.allCustom(), notes = dao.allNotes(), bodyweight = dao.allBodyweight(),
         deviceScales = dao.allDeviceScales(), favorites = dao.allFavorites(),
+        goals = dao.allGoals(), measurements = dao.allMeasurements(),
     )
 
     fun list(): List<BackupInfo> = (dir.listFiles { f -> f.name.endsWith(".json") }?.toList() ?: emptyList())
@@ -102,11 +107,12 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
     suspend fun replaceAll(b: DataBundle) = db.withTransaction {
         dao.clearSets(); dao.clearSessionExercises(); dao.clearSessions(); dao.clearCycles()
         dao.clearPlanExercises(); dao.clearPlans(); dao.clearStudios(); dao.clearCustom(); dao.clearNotes()
-        dao.clearBodyweight(); dao.clearDeviceScales(); dao.clearFavorites()
+        dao.clearBodyweight(); dao.clearDeviceScales(); dao.clearFavorites(); dao.clearGoals(); dao.clearMeasurements()
         dao.upsertStudios(b.studios); dao.upsertPlans(b.plans); dao.upsertPlanExercises(b.planExercises)
         dao.upsertCycles(b.cycles); dao.upsertSessions(b.sessions); dao.upsertSessionExercises(b.sessionExercises)
         dao.upsertSets(b.sets); dao.upsertCustoms(b.customExercises); dao.upsertNotes(b.notes)
         dao.upsertBodyweights(b.bodyweight); dao.upsertDeviceScales(b.deviceScales); dao.upsertFavorites(b.favorites)
+        dao.upsertGoals(b.goals); dao.upsertMeasurements(b.measurements)
     }
 
     companion object { const val MAX = 5 }

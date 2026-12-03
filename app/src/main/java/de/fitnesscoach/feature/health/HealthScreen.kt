@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Settings
@@ -128,7 +130,12 @@ fun HealthScreen(nav: NavHostController) {
                         Group {
                             NavLine(Icons.Filled.Settings, stringResource(R.string.hc_manage)) { runCatching { context.startActivity(health.manageIntent()) } }
                             NavLine(Icons.Filled.ToggleOn, stringResource(R.string.hc_enable_all)) {
-                                enable(listOf(Feature.HC_READ_WEIGHT, Feature.HC_WRITE_WEIGHT, Feature.HC_WRITE_WORKOUTS))
+                                enable(
+                                    listOf(
+                                        Feature.HC_READ_WEIGHT, Feature.HC_READ_HEART_RATE, Feature.HC_READ_STEPS,
+                                        Feature.HC_WRITE_WEIGHT, Feature.HC_WRITE_WORKOUTS,
+                                    )
+                                )
                             }
                         }
                     }
@@ -139,6 +146,12 @@ fun HealthScreen(nav: NavHostController) {
                         Group {
                             SwitchLine(Icons.Filled.MonitorWeight, Feature.HC_READ_WEIGHT, settings.on(Feature.HC_READ_WEIGHT) && health.readWeight in ui.granted) {
                                 toggle(Feature.HC_READ_WEIGHT, it)
+                            }
+                            SwitchLine(Icons.Filled.Favorite, Feature.HC_READ_HEART_RATE, settings.on(Feature.HC_READ_HEART_RATE) && health.readHeartRate in ui.granted) {
+                                toggle(Feature.HC_READ_HEART_RATE, it)
+                            }
+                            SwitchLine(Icons.AutoMirrored.Filled.DirectionsWalk, Feature.HC_READ_STEPS, settings.on(Feature.HC_READ_STEPS) && health.readSteps in ui.granted) {
+                                toggle(Feature.HC_READ_STEPS, it)
                             }
                         }
                     }

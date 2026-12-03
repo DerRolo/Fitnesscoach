@@ -3,6 +3,24 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [1.9] – 2026-12-03
+### Neu
+- Muskel-Belastung pro Woche (Fortschritt → Übersicht): Männchen nach Sätzen je Muskel eingefärbt, „Letzte 7 Tage“ oder „Ø 4 Wochen“, Liste mit grünem Zielbereich 10–20 Sätze. Muskel antippen zeigt nur diesen.
+- Leichte Woche (Deload): Nach mehreren Wochen am Stück (Standard 6, einstellbar) oder wenn mehrere Übungen stagnieren, schlägt eine Karte eine leichte Woche vor – 7 Tage mit ca. 60 % der Sätze und 90 % des Gewichts. Zählt nicht für Rekorde; danach geht es beim letzten Stand weiter.
+- Ziele mit Prognose: je Übung Zielgewicht oder Ziel-e1RM, Fortschrittsbalken, Ziellinie im Diagramm und Prognose, wann du es erreichst. Alle Ziele auch in der Übersicht.
+- Körpermaße (Fortschritt → Körper → Maße): Brust, Taille, Hüfte, Oberarm, Oberschenkel, Wade, Hals und Körperfett mit Verlauf.
+- Export: alle Sätze als CSV (für Excel/LibreOffice). Pläne teilen (Plan-Menü → „Plan teilen“) und importieren (letzte Seite → „Plan importieren“) – nur die Plan-Struktur, keine Gewichte oder Historie.
+- Studio-Statistik: Trainings, Ø Dauer, übliche Tage und Uhrzeiten je Studio.
+- Health Connect: Herzfrequenz im Training (Ø und Max in der Zusammenfassung, z. B. von der Uhr) und Schritte der letzten 14 Tage (Fortschritt → Körper → Schritte). Beides nur lesend.
+
+### Geändert
+- Reiter Körper hat Unter-Reiter Gewicht · Maße · Schritte.
+- Die alte Muskelgruppen-Verteilung in der Übersicht ist durch die Muskel-Belastung ersetzt.
+
+### Intern
+- Datenbank Version 4 (Migration 3 → 4: Tabellen `goal`, `measurement`, Spalten `avgHr`/`maxHr` am Training). Sync-Ordner `goals/`, `measurements/`; Backups enthalten beides.
+- FileProvider nur für den Cache-Ordner `share/`.
+
 ## [1.8] – 2026-12-03
 ### Neu
 - Gemeinsame Trainingswoche für alle Studios: Umschalter „Woche je Studio“ / „Alle Studios zusammen“ unter dem Wochentitel. Gemeinsam wischst du durch die Pläne aller Studios, oben wählt sich das passende Studio automatisch; eigenes Wochenziel für alle Studios.

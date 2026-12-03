@@ -6,6 +6,10 @@ import android.net.Uri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
+import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -33,6 +37,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+import java.time.LocalDate
+import java.time.Period
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
@@ -66,13 +72,17 @@ class HealthConnectManager(
     val readWeight = HealthPermission.getReadPermission(WeightRecord::class)
     val writeWeight = HealthPermission.getWritePermission(WeightRecord::class)
     val writeExercise = HealthPermission.getWritePermission(ExerciseSessionRecord::class)
-    val allPermissions = setOf(readWeight, writeWeight, writeExercise)
+    val readHeartRate = HealthPermission.getReadPermission(HeartRateRecord::class)
+    val readSteps = HealthPermission.getReadPermission(StepsRecord::class)
+    val allPermissions = setOf(readWeight, writeWeight, writeExercise, readHeartRate, readSteps)
 
     /** Welche Berechtigungen ein Schalter braucht. */
     fun permissionsFor(f: Feature): Set<String> = when (f) {
         Feature.HC_READ_WEIGHT -> setOf(readWeight)
         Feature.HC_WRITE_WEIGHT -> setOf(writeWeight)
         Feature.HC_WRITE_WORKOUTS -> setOf(writeExercise)
+        Feature.HC_READ_HEART_RATE -> setOf(readHeartRate)
+        Feature.HC_READ_STEPS -> setOf(readSteps)
         else -> emptySet()
     }
 
@@ -100,7 +110,8 @@ class HealthConnectManager(
 
     private suspend fun anyEnabled(): Boolean {
         val s = settings.current()
-        return s.on(Feature.HC_READ_WEIGHT) || s.on(Feature.HC_WRITE_WEIGHT) || s.on(Feature.HC_WRITE_WORKOUTS)
+        return s.on(Feature.HC_READ_WEIGHT) || s.on(Feature.HC_WRITE_WEIGHT) || s.on(Feature.HC_WRITE_WORKOUTS) ||
+            s.on(Feature.HC_READ_HEART_RATE)
     }
 
     /** Nach lokalen Änderungen (Training beendet, Gewicht eingetragen …) einen Abgleich einplanen. */
@@ -139,6 +150,7 @@ class HealthConnectManager(
             if (s.on(Feature.HC_WRITE_WORKOUTS) && writeExercise in granted) exported += exportWorkouts(c)
             if (s.on(Feature.HC_WRITE_WEIGHT) && writeWeight in granted) exported += exportWeights(c)
             if (s.on(Feature.HC_READ_WEIGHT) && readWeight in granted) imported += importWeights(c)
+            if (s.on(Feature.HC_READ_HEART_RATE) && readHeartRate in granted) imported += attachRecentHeartRates(c)
         }
         val msg = result.fold(
             onSuccess = { context.getString(R.string.hc_sync_done, exported, imported) },
@@ -234,6 +246,61 @@ class HealthConnectManager(
         } while (pageToken != null)
         prefs.edit().putLong(K_IMPORT_SINCE, now() - TimeUnit.DAYS.toMillis(2)).apply()
         return added
+    }
+
+    // ---------------- Herzfrequenz im Training (lesen) ----------------
+
+    /** Ø- und Maximalpuls während des Trainings aus Health Connect (z. B. von der Uhr) am Training speichern. */
+    suspend fun attachHeartRate(sessionId: String): Boolean {
+        if (!settings.current().on(Feature.HC_READ_HEART_RATE)) return false
+        val c = client() ?: return false
+        val s = dao.sessionOnce(sessionId) ?: return false
+        if (s.status != SessionStatus.FINISHED || s.avgHr != null) return false
+        return runCatching { attach(c, s) }.getOrDefault(false)
+    }
+
+    private suspend fun attach(c: HealthConnectClient, s: de.fitnesscoach.data.db.SessionEntity): Boolean {
+        val end = s.endedAt ?: return false
+        val r = c.aggregate(
+            AggregateRequest(
+                metrics = setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MAX),
+                timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochMilli(s.startedAt), Instant.ofEpochMilli(end)),
+            )
+        )
+        val avg = r[HeartRateRecord.BPM_AVG] ?: return false
+        val max = r[HeartRateRecord.BPM_MAX] ?: avg
+        dao.upsertSession(s.copy(avgHr = avg.toInt(), maxHr = max.toInt(), updatedAt = now()))
+        return true
+    }
+
+    /** Trainings der letzten 3 Tage ohne Puls nachträglich ergänzen (Uhren synchronisieren oft verzögert). */
+    private suspend fun attachRecentHeartRates(c: HealthConnectClient): Int {
+        val since = now() - TimeUnit.DAYS.toMillis(3)
+        return dao.allSessions()
+            .filter { it.status == SessionStatus.FINISHED && it.avgHr == null && (it.endedAt ?: 0) >= since }
+            .count { runCatching { attach(c, it) }.getOrDefault(false) }
+    }
+
+    // ---------------- Schritte (lesen) ----------------
+
+    /** Schritte je Tag der letzten [days] Tage; null = kein Zugriff / nicht verfügbar. */
+    suspend fun stepsPerDay(days: Int): Map<LocalDate, Long>? {
+        if (!settings.current().on(Feature.HC_READ_STEPS)) return null
+        val c = client() ?: return null
+        val granted = runCatching { c.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+        if (readSteps !in granted) return null
+        val today = LocalDate.now()
+        val start = today.minusDays((days - 1).toLong()).atStartOfDay()
+        val end = today.plusDays(1).atStartOfDay()
+        return runCatching {
+            c.aggregateGroupByPeriod(
+                AggregateGroupByPeriodRequest(
+                    metrics = setOf(StepsRecord.COUNT_TOTAL),
+                    timeRangeFilter = TimeRangeFilter.between(start, end),
+                    timeRangeSlicer = Period.ofDays(1),
+                )
+            ).associate { it.startTime.toLocalDate() to (it.result[StepsRecord.COUNT_TOTAL] ?: 0L) }
+        }.getOrNull()
     }
 
     companion object {

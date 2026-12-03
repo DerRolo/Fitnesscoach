@@ -30,6 +30,9 @@ import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Healing
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import de.fitnesscoach.domain.Goal
 import androidx.compose.material.icons.filled.Check
@@ -132,6 +135,21 @@ fun HomeScreen(nav: NavHostController) {
     // gemeinsame Woche: Antippen eines Studios springt im Pager zu dessen erstem Plan
     var jumpToStudio by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var comebackAsk by remember { mutableStateOf<Pair<String, StartDecision.Ask>?>(null) }
+    var deloadAsk by remember { mutableStateOf<Int?>(null) }
+    var deloadEnd by remember { mutableStateOf(false) }
+    // Plan importieren (A8)
+    var importTarget by remember { mutableStateOf<String?>(null) }
+    val importedText = stringResource(R.string.plan_imported)
+    val importFailed = stringResource(R.string.plan_import_failed)
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val sid = importTarget
+        if (uri != null && sid != null) scope.launch {
+            val name = runCatching { container.share.import(uri, sid) }.getOrNull()
+            snackbar.showSnackbar(if (name != null) importedText.format(name) else importFailed)
+        }
+    }
     val startPlan: (String) -> Unit = { planId ->
         scope.launch {
             when (val d = vm.decideStart()) {
@@ -255,6 +273,8 @@ fun HomeScreen(nav: NavHostController) {
             val cards by vm.cards.collectAsStateWithLifecycle()
             cards.forEach { card ->
                 SuggestionCardView(card, onDismiss = { vm.dismissCard(card.key) }) {
+                    if (card.kind == CardKind.DELOAD) deloadAsk = card.number
+                    if (card.kind == CardKind.DELOAD_ACTIVE) deloadEnd = true
                     card.planIndex?.let { idx -> scope.launch { pager.animateScrollToPage(idx.coerceIn(0, pageCount - 1)) } }
                 }
             }
@@ -266,7 +286,10 @@ fun HomeScreen(nav: NavHostController) {
                     val ui = st.plans[page]
                     PlanPage(nav, vm, st, ui, st.studios.firstOrNull { it.id == ui.plan.studioId } ?: studio, startPlan)
                 } else {
-                    AddPlanPage(onCreate = { name -> vm.createPlan(studio.id, name) }, onGenerate = { nav.navigate(Routes.generator(studio.id)) })
+                    AddPlanPage(
+                        onCreate = { name -> vm.createPlan(studio.id, name) }, onGenerate = { nav.navigate(Routes.generator(studio.id)) },
+                        onImport = { importTarget = studio.id; runCatching { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) } },
+                    )
                 }
             }
         }
@@ -278,6 +301,20 @@ fun HomeScreen(nav: NavHostController) {
             onConfirm = { vm.createStudio(it); newStudio = false }, onDismiss = { newStudio = false })
     }
     studioSheet?.let { s -> StudioActions(vm, s, st.plans.size, onDone = { studioSheet = null }, onEndWeek = { confirmEndWeek = true }) }
+    deloadAsk?.let { weeks ->
+        ConfirmDialog(
+            title = stringResource(R.string.deload_q),
+            text = stringResource(R.string.deload_text, weeks),
+            confirm = stringResource(R.string.deload_start), dismiss = stringResource(R.string.later),
+            onConfirm = { deloadAsk = null; vm.startDeload() },
+            onDismiss = { deloadAsk = null },
+        )
+    }
+    if (deloadEnd) ConfirmDialog(
+        title = stringResource(R.string.deload_end_q), text = stringResource(R.string.deload_end_text),
+        confirm = stringResource(R.string.deload_end), dismiss = stringResource(R.string.cancel),
+        onConfirm = { deloadEnd = false; vm.endDeload() }, onDismiss = { deloadEnd = false },
+    )
     comebackAsk?.let { (planId, decision) ->
         ConfirmDialog(
             title = stringResource(R.string.comeback_q, decision.daysOff),
@@ -532,7 +569,7 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
 }
 
 @Composable
-private fun AddPlanPage(onCreate: (String) -> Unit, onGenerate: () -> Unit) {
+private fun AddPlanPage(onCreate: (String) -> Unit, onGenerate: () -> Unit, onImport: () -> Unit) {
     val c = Fc.colors
     var ask by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card).padding(24.dp), contentAlignment = Alignment.Center) {
@@ -542,6 +579,8 @@ private fun AddPlanPage(onCreate: (String) -> Unit, onGenerate: () -> Unit) {
             PrimaryButton(stringResource(R.string.create_plan)) { ask = true }
             Spacer(Modifier.height(12.dp))
             de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.generate_plan), Modifier.fillMaxWidth(), icon = Icons.Filled.AutoAwesome) { onGenerate() }
+            Spacer(Modifier.height(12.dp))
+            de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.import_plan), Modifier.fillMaxWidth(), icon = Icons.Filled.FileOpen) { onImport() }
         }
     }
     if (ask) {
@@ -559,6 +598,9 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
     var goal by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(true) }
     val copySuffix = stringResource(R.string.copy_suffix)
+    val container = LocalContainer.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     if (sheet) {
         ActionSheet(
             title = ui.plan.name,
@@ -567,6 +609,9 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
                 SheetAction(stringResource(R.string.goal), Icons.Filled.Flag) { goal = true },
                 SheetAction(stringResource(R.string.copy), Icons.Filled.ContentCopy) { copy = true },
                 SheetAction(stringResource(R.string.copy_to_studio), Icons.Filled.DriveFileMove) { copyTo = true },
+                SheetAction(stringResource(R.string.share_plan), Icons.Filled.Share) {
+                    scope.launch { container.share.shareIntent(ui.plan.id)?.let { runCatching { context.startActivity(it) } } }
+                },
                 SheetAction(stringResource(R.string.delete), Icons.Filled.Delete, danger = true) { delete = true },
             ),
             onDismiss = { sheet = false },
@@ -611,6 +656,8 @@ private fun SuggestionCardView(card: SuggestionCard, onDismiss: () -> Unit, onCl
         CardKind.COMEBACK -> Icons.Filled.Healing to stringResource(R.string.card_comeback, card.number)
         CardKind.STREAK -> Icons.Filled.LocalFireDepartment to stringResource(R.string.card_streak, card.number)
         CardKind.MUSCLE -> Icons.Filled.Accessibility to stringResource(R.string.card_muscle, de.fitnesscoach.core.designsystem.Labels.muscle(card.muscle ?: ""), card.number)
+        CardKind.DELOAD -> Icons.Filled.Spa to stringResource(R.string.card_deload, card.number)
+        CardKind.DELOAD_ACTIVE -> Icons.Filled.Spa to stringResource(R.string.card_deload_active, card.number)
     }
     SwipeRow(Modifier.padding(horizontal = Dim.pad, vertical = 4.dp), onRemove = onDismiss) {
         FcCard(Modifier.fillMaxWidth(), padding = 12.dp, onClick = onClick) {

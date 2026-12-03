@@ -70,6 +70,9 @@ data class CycleEntity(
     val endedAt: Long? = null,
 )
 
+/** Leichte Woche (Deload, SPEC 12.4) nutzt das Wiedereinstiegs-Feld mit eigener Stufe. */
+const val DELOAD_STAGE = 9
+
 object SessionStatus {
     const val RUNNING = "RUNNING"
     const val PAUSED = "PAUSED"
@@ -96,7 +99,11 @@ data class SessionEntity(
     /** Wiedereinstieg: 0 = normal, sonst Stufe 1..3 */
     val comeback: Int = 0,
     val comebackFactor: Double = 1.0,
+    /** Herzfrequenz während des Trainings aus Health Connect (SPEC 13.3), null = keine Daten */
+    val avgHr: Int? = null,
+    val maxHr: Int? = null,
 ) {
+    val isDeload: Boolean get() = comeback == DELOAD_STAGE
     fun elapsed(nowMs: Long): Long = activeMillis + (resumedAt?.let { nowMs - it } ?: 0L)
 }
 
@@ -215,3 +222,33 @@ data class FavoriteEntity(
 )
 
 data class DoneSetTime(val exerciseId: String, val sessionId: String, val doneAt: Long)
+
+/** Übungsziel (SPEC 7.4): Zielgewicht oder Ziel-e1RM, mit Fortschritt und Prognose. */
+@Serializable
+@Entity(tableName = "goal", indices = [Index("exerciseId")])
+data class GoalEntity(
+    @PrimaryKey val id: String,
+    val exerciseId: String,
+    /** "WEIGHT" = schwerster Arbeitssatz, "E1RM" = geschätztes 1RM */
+    val metric: String,
+    val targetKg: Double,
+    /** Ausgangswert beim Anlegen (für den Fortschrittsbalken) */
+    val startKg: Double,
+    val createdAt: Long,
+    val achievedAt: Long? = null,
+    /** weich gelöscht, damit der Sync es nicht zurückholt */
+    val deleted: Boolean = false,
+    val updatedAt: Long,
+)
+
+/** Körpermaß (SPEC 7.5): Umfang in cm oder Körperfett in %. */
+@Serializable
+@Entity(tableName = "measurement", indices = [Index("kind")])
+data class MeasurementEntity(
+    @PrimaryKey val id: String,
+    val dateMs: Long,
+    val kind: String,
+    val value: Double,
+    val deleted: Boolean = false,
+    val updatedAt: Long,
+)

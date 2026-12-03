@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import kotlinx.coroutines.launch
@@ -73,10 +74,15 @@ fun SummaryScreen(nav: NavHostController, sessionId: String, fresh: Boolean) {
     val container = LocalContainer.current
     val lang = LocalSettings.current.language
     var stats by remember { mutableStateOf<SessionStats?>(null) }
-    var session by remember { mutableStateOf<SessionEntity?>(null) }
+    // live, damit die Herzfrequenz aus Health Connect nachträglich erscheint
+    val session by container.repo.dao.session(sessionId).collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(sessionId) {
-        session = container.repo.dao.sessionOnce(sessionId)
         stats = container.repo.sessionStats(sessionId)
+        // Puls aus Health Connect: direkt und nach kurzer Wartezeit (Uhr synchronisiert verzögert)
+        if (!container.health.attachHeartRate(sessionId) && fresh) {
+            kotlinx.coroutines.delay(30_000)
+            container.health.attachHeartRate(sessionId)
+        }
     }
     val times by container.repo.dao.finishedSessionTimes().collectAsStateWithLifecycle(initialValue = emptyList())
     val streak = Streak.compute(times)
@@ -108,10 +114,21 @@ fun SummaryScreen(nav: NavHostController, sessionId: String, fresh: Boolean) {
             } else item {
                 session?.let { Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it.startedAt)), color = c.accent, fontWeight = FontWeight.Bold) }
             }
-            if ((session?.comeback ?: 0) > 0) item {
+            if (session?.isDeload == true) item {
+                Text("🌿 " + stringResource(R.string.deload_label), color = c.accent, fontWeight = FontWeight.Bold)
+            } else if ((session?.comeback ?: 0) > 0) item {
                 Text("↺ " + stringResource(R.string.comeback_label), color = c.accent, fontWeight = FontWeight.Bold)
             }
             item { StatsGrid(s, lang) }
+            session?.avgHr?.let { avg ->
+                item {
+                    BigTile(
+                        Icons.Filled.Favorite,
+                        stringResource(R.string.hr_value, avg, session?.maxHr ?: avg),
+                        stringResource(R.string.heart_rate), Color(0xFFE53935),
+                    )
+                }
+            }
             if (fresh) item {
                 BigTile(Icons.Filled.LocalFireDepartment, stringResource(R.string.streak_weeks, streak.weeks), stringResource(R.string.week_secured), Color(0xFFFF8A00))
             }

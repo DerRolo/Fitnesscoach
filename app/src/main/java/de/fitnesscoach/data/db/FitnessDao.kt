@@ -297,6 +297,16 @@ interface FitnessDao {
     @Upsert suspend fun upsertFavorite(f: FavoriteEntity)
     @Query("DELETE FROM favorite WHERE exerciseId = :id") suspend fun deleteFavorite(id: String)
 
+    // ---------- Ziele ----------
+    @Query("SELECT * FROM goal WHERE deleted = 0 ORDER BY createdAt") fun goals(): Flow<List<GoalEntity>>
+    @Query("SELECT * FROM goal WHERE id = :id") suspend fun goal(id: String): GoalEntity?
+    @Upsert suspend fun upsertGoal(g: GoalEntity)
+
+    // ---------- Körpermaße ----------
+    @Query("SELECT * FROM measurement WHERE deleted = 0 ORDER BY dateMs") fun measurements(): Flow<List<MeasurementEntity>>
+    @Query("SELECT * FROM measurement WHERE id = :id") suspend fun measurement(id: String): MeasurementEntity?
+    @Upsert suspend fun upsertMeasurement(m: MeasurementEntity)
+
     // ---------- Export / Sync ----------
     @Query("SELECT * FROM studio") suspend fun allStudios(): List<StudioEntity>
     @Query("SELECT * FROM plan") suspend fun allPlans(): List<PlanEntity>
@@ -310,6 +320,8 @@ interface FitnessDao {
     @Query("SELECT * FROM bodyweight") suspend fun allBodyweight(): List<BodyweightEntity>
     @Query("SELECT * FROM device_scale") suspend fun allDeviceScales(): List<DeviceScaleEntity>
     @Query("SELECT * FROM favorite") suspend fun allFavorites(): List<FavoriteEntity>
+    @Query("SELECT * FROM goal") suspend fun allGoals(): List<GoalEntity>
+    @Query("SELECT * FROM measurement") suspend fun allMeasurements(): List<MeasurementEntity>
 
     @Upsert suspend fun upsertStudios(l: List<StudioEntity>)
     @Upsert suspend fun upsertPlans(l: List<PlanEntity>)
@@ -322,6 +334,8 @@ interface FitnessDao {
     @Upsert suspend fun upsertBodyweights(l: List<BodyweightEntity>)
     @Upsert suspend fun upsertDeviceScales(l: List<DeviceScaleEntity>)
     @Upsert suspend fun upsertFavorites(l: List<FavoriteEntity>)
+    @Upsert suspend fun upsertGoals(l: List<GoalEntity>)
+    @Upsert suspend fun upsertMeasurements(l: List<MeasurementEntity>)
 
     @Query("DELETE FROM studio") suspend fun clearStudios()
     @Query("DELETE FROM plan") suspend fun clearPlans()
@@ -335,6 +349,8 @@ interface FitnessDao {
     @Query("DELETE FROM bodyweight") suspend fun clearBodyweight()
     @Query("DELETE FROM device_scale") suspend fun clearDeviceScales()
     @Query("DELETE FROM favorite") suspend fun clearFavorites()
+    @Query("DELETE FROM goal") suspend fun clearGoals()
+    @Query("DELETE FROM measurement") suspend fun clearMeasurements()
 }
 
 data class StatSet(

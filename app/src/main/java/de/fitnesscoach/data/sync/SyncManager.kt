@@ -21,6 +21,8 @@ import de.fitnesscoach.data.db.CycleEntity
 import de.fitnesscoach.data.db.DeviceScaleEntity
 import de.fitnesscoach.data.db.ExerciseNoteEntity
 import de.fitnesscoach.data.db.FavoriteEntity
+import de.fitnesscoach.data.db.GoalEntity
+import de.fitnesscoach.data.db.MeasurementEntity
 import de.fitnesscoach.data.db.PlanEntity
 import de.fitnesscoach.data.db.PlanExerciseEntity
 import de.fitnesscoach.data.db.SessionEntity
@@ -162,6 +164,8 @@ class SyncManager(
             out["device_levels/$sid.json"] = json.encodeToString(ListSerializer(DeviceScaleEntity.serializer()), l.sortedBy { it.exerciseId })
         }
         dao.allBodyweight().forEach { out["bodyweight/${it.id}.json"] = json.encodeToString(BodyweightEntity.serializer(), it) }
+        dao.allGoals().forEach { out["goals/${it.id}.json"] = json.encodeToString(GoalEntity.serializer(), it) }
+        dao.allMeasurements().forEach { out["measurements/${it.id}.json"] = json.encodeToString(MeasurementEntity.serializer(), it) }
         val fav = dao.allFavorites()
         if (fav.isNotEmpty()) out["favorites.json"] = json.encodeToString(ListSerializer(FavoriteEntity.serializer()), fav.sortedBy { it.exerciseId })
         return out
@@ -192,6 +196,8 @@ class SyncManager(
             path.startsWith("notes/") -> dao.upsertNotes(json.decodeFromString(ListSerializer(ExerciseNoteEntity.serializer()), content))
             path.startsWith("device_levels/") -> dao.upsertDeviceScales(json.decodeFromString(ListSerializer(DeviceScaleEntity.serializer()), content))
             path.startsWith("bodyweight/") -> dao.upsertBodyweight(json.decodeFromString(BodyweightEntity.serializer(), content))
+            path.startsWith("goals/") -> dao.upsertGoal(json.decodeFromString(GoalEntity.serializer(), content))
+            path.startsWith("measurements/") -> dao.upsertMeasurement(json.decodeFromString(MeasurementEntity.serializer(), content))
             path == "favorites.json" -> dao.upsertFavorites(json.decodeFromString(ListSerializer(FavoriteEntity.serializer()), content))
         }
     }
@@ -209,6 +215,8 @@ class SyncManager(
             path.startsWith("sessions/") -> newer(SessionFile.serializer()) { it.session.updatedAt }
             path.startsWith("custom_exercises/") -> newer(CustomExerciseEntity.serializer()) { it.updatedAt }
             path.startsWith("bodyweight/") -> newer(BodyweightEntity.serializer()) { it.updatedAt }
+            path.startsWith("goals/") -> newer(GoalEntity.serializer()) { it.updatedAt }
+            path.startsWith("measurements/") -> newer(MeasurementEntity.serializer()) { it.updatedAt }
             path.startsWith("notes/") -> {
                 val ser = ListSerializer(ExerciseNoteEntity.serializer())
                 val m = (json.decodeFromString(ser, remote) + json.decodeFromString(ser, local)).groupBy { it.exerciseId }.map { (_, v) -> v.maxBy { it.updatedAt } }

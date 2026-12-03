@@ -9,6 +9,9 @@ import de.fitnesscoach.core.util.now
 import de.fitnesscoach.data.db.AppDatabase
 import de.fitnesscoach.data.db.BodyweightEntity
 import de.fitnesscoach.data.db.CustomExerciseEntity
+import de.fitnesscoach.data.db.DELOAD_STAGE
+import de.fitnesscoach.data.db.GoalEntity
+import de.fitnesscoach.data.db.MeasurementEntity
 import de.fitnesscoach.data.db.CycleEntity
 import de.fitnesscoach.data.db.DeviceScaleEntity
 import de.fitnesscoach.data.db.ExerciseNoteEntity
@@ -249,7 +252,11 @@ class TrainingRepository(
             inputUnit = pe.inputUnit, isTest = isTest, weightHint = pe.weightHint,
         )
         dao.upsertSessionExercise(se)
-        val sets = if (comeback != null) TrainingMath.comebackSets(pe.sets, comeback.daysOff, comeback.stage) else pe.sets
+        val sets = when {
+            comeback == null -> pe.sets
+            comeback.stage == DELOAD_STAGE -> TrainingMath.deloadSets(pe.sets) // leichte Woche: weniger Sätze
+            else -> TrainingMath.comebackSets(pe.sets, comeback.daysOff, comeback.stage)
+        }
         dao.upsertSets(prefillSets(session.studioId, se, sets, pe.warmupSets, isTest, comeback?.factor ?: 1.0))
         return se.id
     }
@@ -284,8 +291,13 @@ class TrainingRepository(
         val grid = gridFor(studioId, se.exerciseId)
         val step = grid.step
         val lastAny = nth(false, 0)
-        val lastWasComeback = (dao.lastSessionWithExercise(se.exerciseId)?.comeback ?: 0) > 0
+        val lastStage = dao.lastSessionWithExercise(se.exerciseId)?.comeback ?: 0
+        val lastWasComeback = lastStage > 0 && lastStage != DELOAD_STAGE
         var targets = if (isTest) TrainingMath.nextSession(emptyList(), sets, se.repMin, se.repMax, step, false)
+        else if (lastStage == DELOAD_STAGE) {
+            // nach der leichten Woche: dort weitermachen, wo das normale Training aufgehört hat (ohne Steigerung)
+            TrainingMath.nextSession(nth(true, 0).ifEmpty { lastAny }, sets, se.repMin, se.repMax, step, false)
+        }
         else if (lastWasComeback) {
             // nach dem Wiedereinstieg: aus normalem Training, höchstens Geschafftes + 1 Schritt (SPEC 9.6)
             val normal = nth(true, 0)
@@ -615,6 +627,14 @@ class TrainingRepository(
         val s = dao.sessionOnce(sessionId) ?: return
         val t = now()
         dao.upsertSession(s.copy(status = SessionStatus.FINISHED, activeMillis = s.elapsed(t), resumedAt = null, endedAt = t, updatedAt = t))
+        runCatching { checkGoals() }
+    }
+
+    /** Ziele prüfen: bester Wert aus normalem Training (ohne Wiedereinstieg / leichte Woche). */
+    suspend fun checkGoals() = markGoalsAchieved { exId, metric ->
+        val sets = dao.historySets(exId, "").filter { it.comeback == 0 }
+        if (metric == GoalMetric.E1RM) sets.mapNotNull { TrainingMath.e1rm(it.weightKg, it.reps, it.rir) }.maxOrNull()
+        else sets.maxOfOrNull { it.weightKg }
     }
 
     /** Laufendes Training verwerfen oder abgeschlossenes Training aus der Historie löschen. */
@@ -712,6 +732,41 @@ class TrainingRepository(
 
     suspend fun addBodyweight(dateMs: Long, kg: Double) = dao.upsertBodyweight(BodyweightEntity(newId(), dateMs, kg, now()))
     suspend fun deleteBodyweight(id: String) = dao.deleteBodyweight(id)
+
+    // ======================= Ziele (SPEC 7.4) =======================
+
+    suspend fun saveGoal(exerciseId: String, metric: String, targetKg: Double, startKg: Double, existingId: String? = null) {
+        val old = existingId?.let { dao.goal(it) }
+        dao.upsertGoal(
+            old?.copy(metric = metric, targetKg = targetKg, startKg = startKg, achievedAt = null, updatedAt = now())
+                ?: GoalEntity(newId(), exerciseId, metric, targetKg, startKg, now(), updatedAt = now())
+        )
+    }
+
+    suspend fun deleteGoal(id: String) { dao.goal(id)?.let { dao.upsertGoal(it.copy(deleted = true, updatedAt = now())) } }
+
+    /** Erreichte Ziele markieren (nach jedem Training). */
+    suspend fun markGoalsAchieved(best: (exerciseId: String, metric: String) -> Double?) {
+        dao.allGoals().filter { !it.deleted && it.achievedAt == null }.forEach { g ->
+            val v = best(g.exerciseId, g.metric) ?: return@forEach
+            if (v >= g.targetKg - 1e-6) dao.upsertGoal(g.copy(achievedAt = now(), updatedAt = now()))
+        }
+    }
+
+    // ======================= Körpermaße (SPEC 7.5) =======================
+
+    suspend fun addMeasurement(kind: String, value: Double, dateMs: Long = now()) =
+        dao.upsertMeasurement(MeasurementEntity(newId(), dateMs, kind, value, updatedAt = now()))
+
+    suspend fun deleteMeasurement(id: String) { dao.measurement(id)?.let { dao.upsertMeasurement(it.copy(deleted = true, updatedAt = now())) } }
+
+    suspend fun restoreMeasurement(id: String) { dao.measurement(id)?.let { dao.upsertMeasurement(it.copy(deleted = false, updatedAt = now())) } }
+}
+
+/** Messgröße eines Übungsziels. */
+object GoalMetric {
+    const val WEIGHT = "WEIGHT"
+    const val E1RM = "E1RM"
 }
 
 /** Studio-Kennung der gemeinsamen Trainingswoche (Zyklus über alle Studios). */

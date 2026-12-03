@@ -38,6 +38,7 @@ class AppContainer(context: Context) {
     val backups = BackupManager(context, db)
     val sync = SyncManager(context, db, settings, tokens, github)
     val health = HealthConnectManager(context, db, settings)
+    val share = de.fitnesscoach.data.share.PlanShare(context, db, catalog)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     init {

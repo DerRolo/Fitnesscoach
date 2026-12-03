@@ -13,8 +13,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SessionEntity::class, SessionExerciseEntity::class, SetEntity::class,
         CustomExerciseEntity::class, ExerciseNoteEntity::class,
         BodyweightEntity::class, DeviceScaleEntity::class, FavoriteEntity::class,
+        GoalEntity::class, MeasurementEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,7 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
         /** Alle Tabellen (für Änderungs-Erkennung beim Sync). */
         val TABLES = arrayOf(
             "studio", "plan", "plan_exercise", "cycle", "session", "session_exercise", "set_entry",
-            "custom_exercise", "exercise_note", "bodyweight", "device_scale", "favorite",
+            "custom_exercise", "exercise_note", "bodyweight", "device_scale", "favorite", "goal", "measurement",
         )
 
         /** 1.0 → 1.6: neue Felder und Tabellen. */
@@ -56,10 +57,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 1.8 → 1.9: Ziele, Körpermaße, Herzfrequenz je Training. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `session` ADD COLUMN `avgHr` INTEGER")
+                db.execSQL("ALTER TABLE `session` ADD COLUMN `maxHr` INTEGER")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `goal` (`id` TEXT NOT NULL, `exerciseId` TEXT NOT NULL, `metric` TEXT NOT NULL, `targetKg` REAL NOT NULL, `startKg` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `achievedAt` INTEGER, `deleted` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_goal_exerciseId` ON `goal` (`exerciseId`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `measurement` (`id` TEXT NOT NULL, `dateMs` INTEGER NOT NULL, `kind` TEXT NOT NULL, `value` REAL NOT NULL, `deleted` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_measurement_kind` ON `measurement` (`kind`)")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "fitnesscoach.db")
                 // Migrationen sind Pflicht (AI_RULES §2) – niemals destructive fallback.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
