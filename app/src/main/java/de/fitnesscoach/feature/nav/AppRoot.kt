@@ -72,6 +72,7 @@ object Routes {
     fun customEdit(id: String?) = if (id == null) "custom" else "custom?id=${android.net.Uri.encode(id)}"
     const val CUSTOM = "custom"
     const val CHANGELOG = "changelog"
+    const val HEALTH = "health"
 }
 
 @Composable
@@ -121,6 +122,7 @@ fun AppRoot(container: AppContainer, settings: AppSettings) {
                     de.fitnesscoach.feature.generator.AdjustPlanScreen(nav, e.arguments?.getString("sid").orEmpty(), e.arguments?.getString("cid").orEmpty())
                 }
                 composable(Routes.CHANGELOG) { ChangelogScreen(nav) }
+                composable(Routes.HEALTH) { de.fitnesscoach.feature.health.HealthScreen(nav) }
             }
             UpdateGate()
         }

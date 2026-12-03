@@ -195,6 +195,10 @@ class TrainingRepository(
 
     // ======================= Trainingswoche =======================
 
+    /** Zyklus-Schlüssel: bei gemeinsamer Trainingswoche ein Zyklus für alle Studios ([ALL_STUDIOS]). */
+    suspend fun cycleKey(studioId: String): String =
+        if (settings.current().on(Feature.SHARED_WEEK)) ALL_STUDIOS else studioId
+
     suspend fun ensureCycle(studioId: String): CycleEntity {
         dao.currentCycleOnce(studioId)?.let { return it }
         val last = dao.lastCycle(studioId)
@@ -224,7 +228,7 @@ class TrainingRepository(
     suspend fun startSession(planId: String, comeback: Comeback? = null): String = db.withTransaction {
         dao.activeSessionOnce()?.let { return@withTransaction it.id }
         val plan = dao.plan(planId) ?: error("Plan fehlt")
-        val cycle = ensureCycle(plan.studioId)
+        val cycle = ensureCycle(cycleKey(plan.studioId))
         val t = now()
         val sessionId = newId()
         val session = SessionEntity(
@@ -709,3 +713,6 @@ class TrainingRepository(
     suspend fun addBodyweight(dateMs: Long, kg: Double) = dao.upsertBodyweight(BodyweightEntity(newId(), dateMs, kg, now()))
     suspend fun deleteBodyweight(id: String) = dao.deleteBodyweight(id)
 }
+
+/** Studio-Kennung der gemeinsamen Trainingswoche (Zyklus über alle Studios). */
+const val ALL_STUDIOS = "*"

@@ -19,12 +19,14 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /** Gruppen im Optionen-Reiter (Reihenfolge = Anzeige-Reihenfolge). */
-enum class SettingCategory(@StringRes val title: Int) {
+enum class SettingCategory(@StringRes val title: Int, val ownScreen: Boolean = false) {
     TRAINING(R.string.settings_cat_training),
     SOUND(R.string.settings_cat_sound),
     SUGGESTIONS(R.string.settings_cat_suggestions),
     DATA(R.string.data),
     UPDATES(R.string.settings_cat_updates),
+    /** eigener Screen „Health Connect“ (Optionen → Health Connect) */
+    HEALTH(R.string.health_connect, ownScreen = true),
 }
 
 /**
@@ -57,7 +59,12 @@ enum class Feature(
     REMINDER_STREAK("f_rem_streak", true, SettingCategory.SUGGESTIONS, R.string.f_rem_streak),
     REMINDER_BREAK("f_rem_break", true, SettingCategory.SUGGESTIONS, R.string.f_rem_break),
     REMINDER_PAUSED("f_rem_paused", true, SettingCategory.SUGGESTIONS, R.string.f_rem_paused),
+    SHARED_WEEK("f_shared_week", false, SettingCategory.TRAINING, R.string.f_shared_week, R.string.f_shared_week_desc),
     SYNC_WIFI_ONLY("f_sync_wifi", false, SettingCategory.DATA, R.string.f_sync_wifi),
+    HC_BACKGROUND("f_hc_background", false, SettingCategory.HEALTH, R.string.f_hc_background, R.string.f_hc_background_desc),
+    HC_READ_WEIGHT("f_hc_read_weight", false, SettingCategory.HEALTH, R.string.f_hc_read_weight, R.string.f_hc_read_weight_desc),
+    HC_WRITE_WEIGHT("f_hc_write_weight", false, SettingCategory.HEALTH, R.string.f_hc_write_weight, R.string.f_hc_write_weight_desc),
+    HC_WRITE_WORKOUTS("f_hc_write_workouts", false, SettingCategory.HEALTH, R.string.f_hc_write_workouts, R.string.f_hc_write_workouts_desc),
     AUTO_UPDATE_CHECK("f_update_check", true, SettingCategory.UPDATES, R.string.f_update_check),
 }
 
@@ -70,6 +77,8 @@ enum class Level(
     REST_END_VOLUME("l_rest_end", 50, SettingCategory.SOUND, R.string.l_rest_end),
     COMEBACK_DAYS("l_comeback_days", 14, SettingCategory.SUGGESTIONS, R.string.l_comeback_days, 7, 60, " d"),
     REMINDER_HOUR("l_reminder_hour", 18, SettingCategory.SUGGESTIONS, R.string.l_reminder_hour, 6, 22, ":00"),
+    /** Wochenziel bei gemeinsamer Trainingswoche über alle Studios. */
+    SHARED_WEEK_TARGET("l_shared_week_target", 3, SettingCategory.TRAINING, R.string.l_shared_week_target, 1, 14, ""),
 }
 
 /** Hintergrund-Motive (eigene Grafiken, SPEC 15). */

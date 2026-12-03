@@ -85,6 +85,11 @@ Ziel: Vom App-Start bis „Training läuft“ in **1 Tap**, wenn Studio und näc
 - Aktionsmenü Plan: Umbenennen · Bearbeiten · **Kopieren** (im selben Studio) · **In anderes Studio kopieren/verschieben** · Archivieren · Löschen (Bestätigung).
 
 ### 4.3 Trainingswoche (Zyklus) **[FEST]**
+**Umschalter „Woche je Studio“ / „Alle Studios zusammen“** (unter dem Wochentitel, sobald es mehr als ein Studio gibt; auch in Optionen):
+- *Je Studio:* jedes Studio hat seine eigene Trainingswoche und sein eigenes Wochenziel (bisheriges Verhalten).
+- *Alle Studios zusammen:* eine gemeinsame Woche (eigenes Wochenziel „Trainings pro Woche (alle Studios)“). Der Plan-Pager enthält die Pläne **aller** Studios hintereinander; beim Wischen wählt sich das Studio des sichtbaren Plans oben automatisch. Antippen eines Studios springt zu dessen erstem Plan. „Trainingswoche beenden“ und „Plan anpassen“ gelten für alle Studios.
+- Umschalten ist jederzeit möglich; bereits erledigte Trainings bleiben in der Woche, in der sie gemacht wurden.
+
 - Pro Studio wird eingestellt, **wie viele Trainings eine Trainingswoche hat** (Default = Anzahl Pläne, z. B. 4).
 - Die Punktreihe oben rechts zeigt die Trainings der laufenden Trainingswoche: Haken = erledigt.
 - Ist ein Plan erledigt, wischt man zum nächsten und startet ihn. Ein Plan kann in einer Woche auch zweimal gemacht werden; gezählt werden abgeschlossene Trainings.
@@ -394,6 +399,12 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 
 ---
 
+### 13.3 Health Connect **[FEST, 1.8]**
+Optionen → Health Connect (eigener Screen): Zugriff verwalten · Alle aktivieren · Im Hintergrund abgleichen (alle 6 h) · **Von Health Connect übernehmen:** Körpergewicht (fremde Apps, z. B. Waage) · **In Health Connect speichern:** Trainings (Krafttraining mit Beginn, Ende, Planname) und Körpergewicht.
+- Nur Daten, die die App selbst hat bzw. nutzt. Ernährung, Schritte, Herzfrequenz → ROADMAP.
+- Export per `clientRecordId` (kein Doppelt-Speichern), gelöschte Einträge werden beim nächsten Abgleich auch dort gelöscht; übernommene Gewichte werden nicht zurückgeschrieben.
+- Abgleich ca. 20 s nach Änderungen an Trainings/Körpergewicht, wenn eingeschaltet.
+
 ## 14. Updates
 - Beim Start (max. alle 6 h) + Knopf in Optionen: GitHub-Releases-API des öffentlichen Repos abfragen, Version vergleichen.
 - Neues Update → Pop-up mit Bild: „Update verfügbar: 1.4“, Changelog-Auszug, [Installieren] [Später]. „Später“ → beim nächsten App-Start wieder.
@@ -410,10 +421,10 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 
 ## 16. Etappenplan **[erledigt]**
 
-Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version); **1.7** setzt das erste Feedback aus dem Test um (siehe CHANGELOG).
+Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version); **1.7** setzt das erste Feedback aus dem Test um, **1.8** bringt die gemeinsame Trainingswoche und Health Connect (siehe CHANGELOG).
 Grundgerüst, Ersteinrichtung, Studios/Pläne/Training, Pausentimer, Update-Pop-up · GitHub-Sync + lokale Backups · Fortschritt, Rekorde, Historie, Körpergewicht · Progression, RIR, lbs, Gerätestufen, Notizen · Kopieren, Aufwärmsätze, eigene Übungen mit Foto · Wiedereinstieg, Vorschlagskarten, Erinnerungen · Plan-Generator, gelernte Dauer · Hintergründe, deutsche Anleitungen für alle Übungen.
 
-Weitere Versionen (1.8 …) nur nach neuen Wünschen.
+Weitere Versionen (1.9 …) nur nach neuen Wünschen; Ideen sammelt docs/ROADMAP.md.
 
 ---
 

@@ -24,6 +24,7 @@ class FitnessApp : Application() {
             container.sync.schedule(5)
             ReminderWorker.schedule(this@FitnessApp, container.settings.current())
             runCatching { container.backups.autoDaily() }
+            runCatching { container.health.applySettings() }
         }
     }
 }

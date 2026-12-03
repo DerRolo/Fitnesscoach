@@ -26,6 +26,16 @@ interface FitnessDao {
     @Query("SELECT * FROM plan WHERE studioId = :studioId AND archived = 0 ORDER BY sortOrder, createdAt")
     fun plans(studioId: String): Flow<List<PlanEntity>>
 
+    /** Pläne aller Studios in Studio-Reihenfolge (gemeinsame Trainingswoche). */
+    @Query(
+        "SELECT plan.* FROM plan JOIN studio ON plan.studioId = studio.id WHERE plan.archived = 0 AND studio.archived = 0 " +
+            "ORDER BY studio.sortOrder, studio.createdAt, plan.sortOrder, plan.createdAt"
+    )
+    fun plansAll(): Flow<List<PlanEntity>>
+
+    @Query("SELECT * FROM plan_exercise ORDER BY sortOrder")
+    fun planExercisesAll(): Flow<List<PlanExerciseEntity>>
+
     @Query("SELECT * FROM plan WHERE studioId = :studioId AND archived = 0 ORDER BY sortOrder, createdAt")
     suspend fun plansOnce(studioId: String): List<PlanEntity>
 

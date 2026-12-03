@@ -198,6 +198,7 @@ fun CycleSummaryScreen(nav: NavHostController, cycleId: String) {
     val container = LocalContainer.current
     val lang = LocalSettings.current.language
     var data by remember { mutableStateOf<TrainingRepository.CycleStats?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(cycleId) { data = container.repo.cycleStats(cycleId) }
     Column(Modifier.fillMaxSize()) {
         val d = data ?: return@Column
@@ -241,8 +242,12 @@ fun CycleSummaryScreen(nav: NavHostController, cycleId: String) {
                 PrimaryButton(stringResource(R.string.start_new_week)) { nav.popBackStack(Routes.MAIN, false) }
                 Spacer(Modifier.height(10.dp))
                 de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.adjust_plan), Modifier.fillMaxWidth()) {
-                    d.sessions.firstOrNull()?.studioId?.let { sid -> nav.navigate(Routes.adjust(sid, cycleId)) { popUpTo(Routes.MAIN) } }
-                        ?: nav.popBackStack(Routes.MAIN, false)
+                    scope.launch {
+                        // gemeinsame Trainingswoche → Empfehlungen für alle Studios
+                        val sid = container.repo.dao.cycle(cycleId)?.studioId?.takeIf { it == de.fitnesscoach.data.ALL_STUDIOS }
+                            ?: d.sessions.firstOrNull()?.studioId
+                        if (sid != null) nav.navigate(Routes.adjust(sid, cycleId)) { popUpTo(Routes.MAIN) } else nav.popBackStack(Routes.MAIN, false)
+                    }
                 }
             }
         }

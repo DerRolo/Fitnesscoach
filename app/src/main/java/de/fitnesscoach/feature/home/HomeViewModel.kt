@@ -6,6 +6,7 @@ import de.fitnesscoach.AppContainer
 import de.fitnesscoach.core.settings.Feature
 import de.fitnesscoach.core.settings.Level
 import de.fitnesscoach.core.util.now
+import de.fitnesscoach.data.ALL_STUDIOS
 import de.fitnesscoach.data.Comeback
 import de.fitnesscoach.data.db.CycleEntity
 import de.fitnesscoach.data.db.PlanEntity
@@ -55,6 +56,8 @@ data class HomeState(
     val lastWeights: Map<String, Double> = emptyMap(),
     val streak: StreakState = StreakState(0, false),
     val nextIndex: Int = 0,
+    /** gemeinsame Trainingswoche über alle Studios: Pläne aller Studios in einem Pager */
+    val shared: Boolean = false,
 ) {
     val cycleComplete get() = target > 0 && doneCount >= target
 }
@@ -75,6 +78,8 @@ private data class Scoped(
     val planExercises: List<PlanExerciseEntity>,
     val cycle: CycleEntity?,
     val sessions: List<SessionEntity>,
+    val shared: Boolean = false,
+    val sharedTarget: Int = 0,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,10 +95,20 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
             if (cy == null) flowOf(null to emptyList()) else dao.sessionsForCycle(cy.id).map { cy to it }
         }
 
-    private val scoped: Flow<Scoped> = studioFlow.flatMapLatest { st ->
-        if (st == null) flowOf(Scoped(null, emptyList(), emptyList(), null, emptyList()))
-        else combine(dao.plans(st.id), dao.planExercisesForStudio(st.id), cycleWithSessions(st.id)) { p, pe, cs ->
-            Scoped(st, p, pe, cs.first, cs.second)
+    private val sharedFlow: Flow<Pair<Boolean, Int>> =
+        c.settings.flow.map { it.on(Feature.SHARED_WEEK) to it.level(Level.SHARED_WEEK_TARGET) }.distinctUntilChanged()
+
+    private val scoped: Flow<Scoped> = sharedFlow.flatMapLatest { (shared, target) ->
+        if (shared) {
+            // eine Trainingswoche, alle Pläne aller Studios – das gewählte Studio folgt dem Pager
+            combine(studioFlow, dao.plansAll(), dao.planExercisesAll(), cycleWithSessions(ALL_STUDIOS)) { st, p, pe, cs ->
+                Scoped(st, p, pe, cs.first, cs.second, shared = true, sharedTarget = target)
+            }
+        } else studioFlow.flatMapLatest { st ->
+            if (st == null) flowOf(Scoped(null, emptyList(), emptyList(), null, emptyList()))
+            else combine(dao.plans(st.id), dao.planExercisesForStudio(st.id), cycleWithSessions(st.id)) { p, pe, cs ->
+                Scoped(st, p, pe, cs.first, cs.second)
+            }
         }
     }
 
@@ -117,7 +132,8 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         HomeState(
             loaded = true, studios = studios, studio = sc.studio, plans = plans, cycle = sc.cycle,
             doneCount = finished.size,
-            target = sc.studio?.trainingsPerWeek?.takeIf { it > 0 } ?: sc.plans.size,
+            target = if (sc.shared) sc.sharedTarget else sc.studio?.trainingsPerWeek?.takeIf { it > 0 } ?: sc.plans.size,
+            shared = sc.shared,
             active = active,
             lastWeights = weights.associate { it.exerciseId to it.weightKg },
             streak = Streak.compute(times),
@@ -169,7 +185,8 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            studioFlow.filterNotNull().map { it.id }.distinctUntilChanged().collect { c.repo.ensureCycle(it) }
+            combine(studioFlow.filterNotNull().map { it.id }, sharedFlow) { id, sh -> if (sh.first) ALL_STUDIOS else id }
+                .distinctUntilChanged().collect { c.repo.ensureCycle(it) }
         }
         viewModelScope.launch {
             dao.finishedSessionTimes().map { it.size }.distinctUntilChanged().collect {
@@ -242,6 +259,9 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     fun declineComeback() = viewModelScope.launch { c.settings.setComebackQueue(emptyList(), 0) }
 
     suspend fun endCycle(studioId: String): CycleEntity? = c.repo.endCycle(studioId)
+
+    fun setShared(on: Boolean) = viewModelScope.launch { c.settings.setFeature(Feature.SHARED_WEEK, on) }
+    fun setSharedTarget(n: Int) = viewModelScope.launch { c.settings.setLevel(Level.SHARED_WEEK_TARGET, n) }
 
     companion object {
         val MAJOR = listOf("chest", "lats", "middle back", "shoulders", "quadriceps", "hamstrings", "glutes", "biceps", "triceps")

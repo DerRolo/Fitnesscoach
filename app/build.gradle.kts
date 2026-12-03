@@ -114,5 +114,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.reorderable)
+    implementation(libs.health.connect)
     testImplementation(libs.junit)
 }

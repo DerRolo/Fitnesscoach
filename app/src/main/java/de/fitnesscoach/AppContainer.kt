@@ -9,6 +9,11 @@ import de.fitnesscoach.data.db.AppDatabase
 import de.fitnesscoach.data.exercisedb.ExerciseCatalog
 import de.fitnesscoach.data.github.GitHubClient
 import de.fitnesscoach.data.github.TokenStore
+import de.fitnesscoach.data.health.HealthConnectManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import de.fitnesscoach.data.sync.SyncManager
 import de.fitnesscoach.feature.update.UpdateManager
 import de.fitnesscoach.feature.workout.RestTimer
@@ -32,11 +37,17 @@ class AppContainer(context: Context) {
     val updates = UpdateManager(context, http)
     val backups = BackupManager(context, db)
     val sync = SyncManager(context, db, settings, tokens, github)
+    val health = HealthConnectManager(context, db, settings)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     init {
         // jede Datenänderung → Sync vormerken (sobald Internet da ist)
         db.invalidationTracker.addObserver(object : InvalidationTracker.Observer(AppDatabase.TABLES) {
             override fun onInvalidated(tables: Set<String>) { sync.onLocalChange() }
+        })
+        // Trainings/Körpergewicht geändert → Health-Connect-Abgleich vormerken (nur wenn eingeschaltet)
+        db.invalidationTracker.addObserver(object : InvalidationTracker.Observer("session", "bodyweight") {
+            override fun onInvalidated(tables: Set<String>) { scope.launch { runCatching { health.onLocalChange() } } }
         })
     }
 }

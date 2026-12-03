@@ -104,7 +104,7 @@ fun SettingsScreen(nav: NavHostController) {
             ) { i -> scope.launch { container.settings.setTheme(modes[i]) } }
         }
 
-        SettingCategory.entries.forEach { cat ->
+        SettingCategory.entries.filter { !it.ownScreen }.forEach { cat ->
             item { SectionTitle(stringResource(cat.title)) }
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card)) {
@@ -187,6 +187,7 @@ fun SettingsScreen(nav: NavHostController) {
             ) { container.sync.schedule(0) }
         }
         item { BackupSection() }
+        item { NavRow(stringResource(R.string.health_connect), stringResource(R.string.hc_row_sub)) { nav.navigate(Routes.HEALTH) } }
         item {
             val infos by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(ImageDownloadWorker.WORK_NAME) }
                 .collectAsStateWithLifecycle(initialValue = emptyList())

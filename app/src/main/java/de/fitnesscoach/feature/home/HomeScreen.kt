@@ -58,6 +58,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -126,6 +129,8 @@ fun HomeScreen(nav: NavHostController) {
     var studioSheet by remember { mutableStateOf<StudioEntity?>(null) }
     var newStudio by remember { mutableStateOf(false) }
     var confirmEndWeek by remember { mutableStateOf(false) }
+    // gemeinsame Woche: Antippen eines Studios springt im Pager zu dessen erstem Plan
+    var jumpToStudio by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var comebackAsk by remember { mutableStateOf<Pair<String, StartDecision.Ask>?>(null) }
     val startPlan: (String) -> Unit = { planId ->
         scope.launch {
@@ -169,7 +174,11 @@ fun HomeScreen(nav: NavHostController) {
         // ---------- Studios ----------
         StudioBar(
             studios = st.studios, selected = st.studio?.id,
-            onSelect = { vm.selectStudio(it.id) }, onLong = { studioSheet = it }, onAdd = { newStudio = true },
+            onSelect = { s ->
+                vm.selectStudio(s.id)
+                if (st.shared) jumpToStudio = s.id to ((jumpToStudio?.second ?: 0) + 1)
+            },
+            onLong = { studioSheet = it }, onAdd = { newStudio = true },
         )
 
         // ---------- Laufendes Training ----------
@@ -206,6 +215,17 @@ fun HomeScreen(nav: NavHostController) {
             )
             WeekDots(st.target, st.doneCount)
         }
+        // Umschalter: Woche je Studio oder gemeinsam für alle Studios
+        if (st.studios.size > 1) Row(Modifier.padding(horizontal = Dim.pad), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(false to stringResource(R.string.week_per_studio), true to stringResource(R.string.week_all_studios)).forEach { (v, label) ->
+                val sel = st.shared == v
+                Text(
+                    label, color = if (sel) c.onAccent else c.textDim, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sel) c.accent else c.card)
+                        .clickable { if (!sel) vm.setShared(v) }.padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
+        }
         if (st.cycleComplete) {
             PrimaryButton(stringResource(R.string.end_training_week), Modifier.padding(horizontal = Dim.pad, vertical = 4.dp), icon = Icons.Filled.Flag) {
                 confirmEndWeek = true
@@ -213,9 +233,24 @@ fun HomeScreen(nav: NavHostController) {
         }
 
         // ---------- Pläne ----------
-        key(studio.id) {
+        key(if (st.shared) "all" else studio.id) {
             val pageCount = st.plans.size + 1
             val pager = rememberPagerState(initialPage = st.nextIndex.coerceIn(0, pageCount - 1)) { pageCount }
+            if (st.shared) {
+                // beim Wischen wählt sich das Studio des sichtbaren Plans automatisch (Leiste oben folgt)
+                val plansNow by rememberUpdatedState(st.plans)
+                val studioNow by rememberUpdatedState(studio.id)
+                LaunchedEffect(pager) {
+                    snapshotFlow { pager.settledPage }.collect { page ->
+                        plansNow.getOrNull(page)?.plan?.studioId?.let { sid -> if (sid != studioNow) vm.selectStudio(sid) }
+                    }
+                }
+                LaunchedEffect(jumpToStudio) {
+                    val (sid, _) = jumpToStudio ?: return@LaunchedEffect
+                    val idx = st.plans.indexOfFirst { it.plan.studioId == sid }.let { if (it < 0) pageCount - 1 else it }
+                    pager.animateScrollToPage(idx)
+                }
+            }
             // ---------- Vorschlagskarten ----------
             val cards by vm.cards.collectAsStateWithLifecycle()
             cards.forEach { card ->
@@ -228,7 +263,8 @@ fun HomeScreen(nav: NavHostController) {
                 contentPadding = PaddingValues(horizontal = 14.dp), pageSpacing = 8.dp,
             ) { page ->
                 if (page < st.plans.size) {
-                    PlanPage(nav, vm, st, st.plans[page], studio, startPlan)
+                    val ui = st.plans[page]
+                    PlanPage(nav, vm, st, ui, st.studios.firstOrNull { it.id == ui.plan.studioId } ?: studio, startPlan)
                 } else {
                     AddPlanPage(onCreate = { name -> vm.createPlan(studio.id, name) }, onGenerate = { nav.navigate(Routes.generator(studio.id)) })
                 }
@@ -269,7 +305,9 @@ fun HomeScreen(nav: NavHostController) {
             confirm = stringResource(R.string.end_training_week), dismiss = stringResource(R.string.cancel),
             onConfirm = {
                 confirmEndWeek = false
-                if (studio != null) scope.launch { vm.endCycle(studio.id)?.let { nav.navigate(Routes.cycle(it.id)) } }
+                if (studio != null) scope.launch {
+                    vm.endCycle(if (st.shared) de.fitnesscoach.data.ALL_STUDIOS else studio.id)?.let { nav.navigate(Routes.cycle(it.id)) }
+                }
             },
             onDismiss = { confirmEndWeek = false },
         )
@@ -613,10 +651,17 @@ private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, on
         onConfirm = { vm.renameStudio(s.id, it); onDone() }, onDismiss = onDone)
     if (copy) TextInputDialog(stringResource(R.string.copy_studio), s.name + copySuffix, stringResource(R.string.copy),
         onConfirm = { vm.copyStudio(s.id, it); onDone() }, onDismiss = onDone)
+    val sharedWeek = LocalSettings.current.on(de.fitnesscoach.core.settings.Feature.SHARED_WEEK)
+    val sharedTarget = LocalSettings.current.level(de.fitnesscoach.core.settings.Level.SHARED_WEEK_TARGET)
     if (perWeek) StepperDialog(
-        title = stringResource(R.string.trainings_per_week),
-        specs = listOf(StepperSpec(stringResource(R.string.trainings_per_week), s.trainingsPerWeek.takeIf { it > 0 } ?: planCount.coerceAtLeast(1), 1, 14)),
-        onConfirm = { vm.setTrainingsPerWeek(s.id, it[0]); onDone() }, onDismiss = onDone,
+        title = stringResource(if (sharedWeek) R.string.trainings_per_week_all else R.string.trainings_per_week),
+        specs = listOf(
+            StepperSpec(
+                stringResource(R.string.trainings_per_week),
+                if (sharedWeek) sharedTarget else s.trainingsPerWeek.takeIf { it > 0 } ?: planCount.coerceAtLeast(1), 1, 14,
+            )
+        ),
+        onConfirm = { if (sharedWeek) vm.setSharedTarget(it[0]) else vm.setTrainingsPerWeek(s.id, it[0]); onDone() }, onDismiss = onDone,
     )
     if (delete) ConfirmDialog(
         title = stringResource(R.string.delete_studio_q, s.name), text = stringResource(R.string.delete_studio_text),

@@ -3,6 +3,15 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [1.8] – 2026-12-03
+### Neu
+- Gemeinsame Trainingswoche für alle Studios: Umschalter „Woche je Studio“ / „Alle Studios zusammen“ unter dem Wochentitel. Gemeinsam wischst du durch die Pläne aller Studios, oben wählt sich das passende Studio automatisch; eigenes Wochenziel für alle Studios.
+- Health Connect (Optionen → Health Connect): Körpergewicht von anderen Apps übernehmen, Körpergewicht und Trainings dort speichern, Abgleich im Hintergrund.
+- Roadmap mit den nächsten Ideen (docs/ROADMAP.md).
+
+### Intern
+- Health Connect Client 1.1.0; Datenschutz-Erklärung für den Berechtigungs-Dialog.
+
 ## [1.7] – 2026-12-03
 ### Neu
 - Neues Muskel-Männchen (vorne + hinten) mit echten Muskelformen. Auf den Plan-Karten wird es nach Belastung eingefärbt: je mehr Sätze ein Muskel bekommt, desto kräftiger; Hilfsmuskeln zählen halb.

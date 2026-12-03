@@ -263,7 +263,7 @@ fun AdjustPlanScreen(nav: NavHostController, studioId: String, cycleId: String) 
 
     LaunchedEffect(studioId) {
         val dao = container.repo.dao
-        val plans = dao.plansOnce(studioId)
+        val plans = if (studioId == de.fitnesscoach.data.ALL_STUDIOS) dao.studiosOnce().flatMap { dao.plansOnce(it.id) } else dao.plansOnce(studioId)
         val pes = plans.flatMap { dao.planExercisesOnce(it.id) }
         val sets: List<StatSet> = dao.statSets().first().filter { it.comeback == 0 }
         val usage = dao.exerciseUsage().first().associate { it.exerciseId to it.cnt }
