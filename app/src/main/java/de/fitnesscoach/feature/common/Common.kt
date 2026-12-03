@@ -94,17 +94,18 @@ fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: ()
 
 /** Pausentimer-Pille oben rechts. Tippen: laufend → Menü (+15 s, −15 s, überspringen), sonst Start. */
 @Composable
-fun RestPill(defaultSec: Int) {
+fun RestPill(key: String, name: String, defaultSec: Int) {
     val c = Fc.colors
     val container = LocalContainer.current
     val rest by container.restTimer.state.collectAsStateWithLifecycle()
     val t = ticker()
     var menu by remember { mutableStateOf(false) }
-    val running = rest.running
-    val label = if (running) Fmt.mmss(rest.remainingSec(t)) else Fmt.mmss(defaultSec.toLong())
+    val entry = rest.of(key)
+    val running = entry != null
+    val label = if (entry != null) Fmt.mmss(entry.remainingSec(t)) else Fmt.mmss(defaultSec.toLong())
     Row(
         Modifier.clip(RoundedCornerShape(50)).background(if (running) c.accent else c.card)
-            .clickable { if (running) menu = true else container.restTimer.start(defaultSec) }
+            .clickable { if (running) menu = true else container.restTimer.start(key, name, defaultSec) }
             .heightIn(min = 52.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -116,9 +117,9 @@ fun RestPill(defaultSec: Int) {
         ActionSheet(
             title = stringResource(R.string.rest_timer),
             actions = listOf(
-                SheetAction("+15 s", Icons.Filled.Add) { container.restTimer.add(15) },
-                SheetAction("−15 s", Icons.Filled.Remove) { container.restTimer.add(-15) },
-                SheetAction(stringResource(R.string.skip), Icons.Filled.Timer) { container.restTimer.skip() },
+                SheetAction("+15 s", Icons.Filled.Add) { container.restTimer.add(key, 15) },
+                SheetAction("−15 s", Icons.Filled.Remove) { container.restTimer.add(key, -15) },
+                SheetAction(stringResource(R.string.skip), Icons.Filled.Timer) { container.restTimer.skip(key) },
             ),
             onDismiss = { menu = false },
         )

@@ -36,19 +36,21 @@ import kotlinx.coroutines.launch
 class WorkoutService : LifecycleService() {
 
     private val container by lazy { (application as FitnessApp).container }
-    private var getReadyPlayedFor: Long? = null
-    private var endPlayedFor: Long? = null
+    /** Bereits gespielte Signale je Timer (key + Endzeit), damit jeder Timer seinen eigenen Ton bekommt. */
+    private val getReadyPlayed = HashSet<String>()
+    private val endPlayed = HashSet<String>()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_ADD -> container.restTimer.add(15)
-            ACTION_SKIP -> container.restTimer.skip()
+        val key = intent?.getStringExtra(EXTRA_KEY)
+        if (key != null) when (intent.action) {
+            ACTION_ADD -> container.restTimer.add(key, 15)
+            ACTION_SKIP -> container.restTimer.skip(key)
         }
         return super.onStartCommand(intent, flags, startId)
     }
 
-    private fun action(act: String, req: Int): PendingIntent = PendingIntent.getService(
-        this, req, Intent(this, WorkoutService::class.java).setAction(act),
+    private fun action(act: String, req: Int, key: String): PendingIntent = PendingIntent.getService(
+        this, req, Intent(this, WorkoutService::class.java).setAction(act).putExtra(EXTRA_KEY, key),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -66,8 +68,14 @@ class WorkoutService : LifecycleService() {
                     return@collect
                 }
                 val nm = getSystemService(NotificationManager::class.java)
-                val n = if (rest.endAt != null) buildNotification(getString(R.string.notif_rest), rest.endAt, null)
-                else buildNotification(session.planName, null, now() - session.elapsed(now()))
+                val next = rest.soonest
+                val n = if (next != null) {
+                    val more = rest.timers.size - 1
+                    buildNotification(
+                        getString(R.string.notif_rest) + " · " + next.label, next.endAt, null, next.key,
+                        if (more > 0) getString(R.string.notif_more_timers, more) else null,
+                    )
+                } else buildNotification(session.planName, null, now() - session.elapsed(now()))
                 runCatching { nm.notify(NOTIF_ID, n) }
             }
         }
@@ -80,20 +88,23 @@ class WorkoutService : LifecycleService() {
     }
 
     private suspend fun tick() {
-        val rest = container.restTimer.state.value
-        val end = rest.endAt ?: return
+        val timers = container.restTimer.state.value.timers.values
+        if (timers.isEmpty()) return
         val t = now()
         val settings = container.settings.current()
-        if (t >= end - 10_000 && t < end && getReadyPlayedFor != end && rest.totalSec > 15) {
-            getReadyPlayedFor = end
-            playTone(settings.level(Level.GET_READY_VOLUME), ToneGenerator.TONE_PROP_BEEP, 150)
-        }
-        if (t >= end && endPlayedFor != end) {
-            endPlayedFor = end
-            playTone(settings.level(Level.REST_END_VOLUME), ToneGenerator.TONE_PROP_BEEP2, 600)
-            if (settings.on(Feature.VIBRATE_REST)) vibrate()
-            postRestEnd()
-            container.restTimer.skip()
+        timers.forEach { e ->
+            val id = e.key + "@" + e.endAt
+            if (t >= e.endAt - 10_000 && t < e.endAt && id !in getReadyPlayed && e.totalSec > 15) {
+                getReadyPlayed += id
+                playTone(settings.level(Level.GET_READY_VOLUME), ToneGenerator.TONE_PROP_BEEP, 150)
+            }
+            if (t >= e.endAt && id !in endPlayed) {
+                endPlayed += id
+                playTone(settings.level(Level.REST_END_VOLUME), ToneGenerator.TONE_PROP_BEEP2, 600)
+                if (settings.on(Feature.VIBRATE_REST)) vibrate()
+                postRestEnd(e.label)
+                container.restTimer.skip(e.key)
+            }
         }
     }
 
@@ -113,11 +124,11 @@ class WorkoutService : LifecycleService() {
         runCatching { v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 350, 150, 350), -1)) }
     }
 
-    private fun postRestEnd() {
+    private fun postRestEnd(label: String) {
         val n = NotificationCompat.Builder(this, CHANNEL_ALERT)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notif_rest_over))
-            .setContentText(getString(R.string.notif_rest_over_text))
+            .setContentText(label.ifBlank { getString(R.string.notif_rest_over_text) })
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -134,7 +145,7 @@ class WorkoutService : LifecycleService() {
     )
 
     /** countdownTo: Pausenende (Countdown). countUpFrom: Trainingsbeginn (hochzählen). */
-    private fun buildNotification(title: String, countdownTo: Long?, countUpFrom: Long?): Notification {
+    private fun buildNotification(title: String, countdownTo: Long?, countUpFrom: Long?, key: String? = null, text: String? = null): Notification {
         val b = NotificationCompat.Builder(this, CHANNEL_WORKOUT)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -144,10 +155,11 @@ class WorkoutService : LifecycleService() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setContentIntent(openIntent())
-        if (countdownTo != null) {
+        if (text != null) b.setContentText(text)
+        if (countdownTo != null && key != null) {
             b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(countdownTo).setShowWhen(true)
-                .addAction(0, "+15 s", action(ACTION_ADD, 11))
-                .addAction(0, getString(R.string.skip), action(ACTION_SKIP, 12))
+                .addAction(0, "+15 s", action(ACTION_ADD, 11, key))
+                .addAction(0, getString(R.string.skip), action(ACTION_SKIP, 12, key))
         } else if (countUpFrom != null) {
             b.setUsesChronometer(true).setWhen(countUpFrom).setShowWhen(true)
         }
@@ -161,6 +173,7 @@ class WorkoutService : LifecycleService() {
         const val CHANNEL_ALERT = "rest_end"
         const val ACTION_ADD = "de.fitnesscoach.REST_ADD"
         const val ACTION_SKIP = "de.fitnesscoach.REST_SKIP"
+        const val EXTRA_KEY = "key"
 
         fun createChannels(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)

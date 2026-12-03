@@ -59,7 +59,7 @@ Aufbau von oben nach unten:
    - Unterzeile „Wiedereinstieg“, falls zutreffend
    - Planname groß, Stift-Symbol = Plan bearbeiten
    - Info-Kacheln: geschätzte Dauer (bei abgeschlossen: echte Dauer) · Sätze (bei laufend: „16/40 Sätze“)
-   - Muskelkarte vorne/hinten mit den trainierten Muskeln
+   - Muskel-Männchen vorne/hinten, gefärbt nach Belastung (Sätze je Muskel; Zielmuskel voll, Hilfsmuskel halb)
    - „+ Übung hinzufügen“ links, „0 von 8“ (erledigte Übungen) rechts
    - Übungszeilen: Bild + Muskel-Symbol, Name, Ausrüstung, darunter „3 Sätze • 8–12 Wdh. • 35,0 kg“, „⋯“ = Aktionsmenü. Erledigte Übung: Bild akzent überblendet mit Haken.
    - Abgeschlossen: zusätzlich Zeile „Zusammenfassung ›“
@@ -104,27 +104,29 @@ Ziel: Vom App-Start bis „Training läuft“ in **1 Tap**, wenn Studio und näc
 ## 5. Aktives Training
 
 ### 5.1 Aufbau – zwei Ebenen **[FEST]**
-**Ebene 1 – Trainings-Übersicht** = die Plan-Karte im laufenden Zustand (Abschnitt 4): scrollbare Liste aller Übungen (Scroll-Sperre aktiv), Reihenfolge per Lange-drücken-ziehen änderbar, „+ Übung hinzufügen“, Übungen entfernen/ersetzen. Man muss die Reihenfolge nicht einhalten. **Ganz unten** der Pausieren-/Beenden-Knopf (5.5).
+**Ebene 1 – Trainings-Übersicht** = die Plan-Karte im laufenden Zustand (Abschnitt 4): scrollbare Liste aller Übungen (Scroll-Sperre aktiv), Reihenfolge per Lange-drücken-ziehen änderbar, „+ Übung hinzufügen“, Übungen entfernen/ersetzen. Man muss die Reihenfolge nicht einhalten. Nach links wischen = Übung entfernen (mit „Rückgängig“), nach rechts = Aktionsmenü. **Ganz unten** (auf Ebene 1 und 2) eine farbige Leiste, die man hochzieht oder antippt: „Training pausieren“ / „Training beenden“ (5.5).
 
 **Ebene 2 – Übungs-Screen** (Tippen auf eine Übung):
-- Kopfleiste: ← (zurück zur Übersicht) · laufende Trainingszeit `00:00:00` · **Pausentimer-Pille** mit Uhr-Symbol (Countdown; Tippen = +15 s / −15 s / überspringen) · ⚙ Trainings-Einstellungen.
-- **Miniaturleiste** aller Übungen des Trainings (horizontal), aktive umrandet, erledigte mit Haken. Tippen = springen. Zusätzlich: **auf dem Screen horizontal wischen = nächste/vorige Übung**.
-- Großes Übungsbild (Start↔End-Position wechseln als Animation), einklappbar (˄), damit die Satz-Tabelle mehr Platz hat.
+- Kopfleiste: ← (zurück zur Übersicht) · laufende Trainingszeit `00:00:00` · **Pausentimer-Pille der aktuellen Übung** (jede Übung hat ihren eigenen Timer, mehrere laufen parallel; Tippen = +15 s / −15 s / überspringen) · ⚙ Trainings-Einstellungen.
+- **Miniaturleiste** aller Übungen des Trainings (horizontal), aktive umrandet, erledigte mit Haken, laufende Pause mit Uhr-Punkt. Tippen = springen. Zusätzlich: **auf dem Screen horizontal wischen = nächste/vorige Übung** – auch über der Satz-Tabelle (dort gibt es kein Wisch-Löschen).
+- Sind alle Sätze einer Übung abgehakt, wischt die App von selbst zur nächsten offenen Übung.
+- Großes Übungsbild, einklappbar (˄): Muskel-Männchen (vorne + hinten) oder – Option „Fotos statt Muskel-Männchen“ – Fotos (Start↔End-Position als Animation).
 - Name groß, Ausrüstung grau, rechts „▶ Anleitung“ (öffnet Übungsinfo, Reiter Ausführung).
-- **Aktions-Chips** (horizontal scrollbar, feste Reihenfolge): Notiz · Info · Tauschen · Historie · Einheit/Gewichte · Wdh.-Bereich · Pause · Aufwärmen · Entfernen (rot, zuletzt).
+- **Aktions-Chips** (horizontal scrollbar, feste Reihenfolge, Text nie umbrochen): Notiz · Favorit ★ · Info · Tauschen · **Gerät** (9.5) · Historie · Fortschritt · Hinweis · Wdh.-Bereich · Pause · Aufwärmen · Entfernen (rot, zuletzt).
 - Satz-Tabelle:
 
-| # | Wdh. | Gewicht | Schaffbar | ✓ |
-|---|---|---|---|---|
-| A1 | − 10 + | − 20 + kg | – | ☐ |
-| 1 | − 10 + | − 50 + kg *(110 lbs)* | **2** | ☑ |
-| 2 | − 10 + | − 50 + kg | ▾ | ☐ |
+| # | Wdh. | | kg ⇅ | RIR | ✓ |
+|---|---|---|---|---|---|
+| A1 | 10 | × | 20 *(≈ 44 lbs)* | | ☐ |
+| 1 | 10 | × | 50 *(≈ 110 lbs)* | **2** | ☑ |
+| 2 | 10 | × | 50 | – | ☐ |
 
-  - **Wdh.:** Zahl tippen oder −/+.
-  - **Gewicht:** in der eingestellten Einheit eingeben (Auswahl per kleinem Einheiten-Knopf kg/lbs/Stufe direkt am Feld). Bei lbs/Stufe steht darunter sofort der kg-Wert. Bei kg steht optional lbs klein darunter. Hinweis wie „(inkl. Stange)“ in Klammern dahinter, nur Info.
-  - **Schaffbar (RIR):** farbiger Kreis mit Zahl (grün = viel Reserve … rot = 0). Tippen → 5 große Knöpfe **0 · 1 · 2 · 3 · 4+** („wie viele Wdh. wären noch gegangen“). Option „RIR automatisch abfragen“: nach jedem ✓ öffnet sich die Auswahl von selbst. Spalte abschaltbar; wenn leer, rechnet der Algorithmus mit RIR = 2.
-  - **✓:** Satz abgeschlossen → Haptik, Pausentimer startet, Gewichtsvorschlag für den nächsten Satz (9.3).
-  - Unter der Tabelle zwei breite Knöpfe **„−“ (letzten Satz entfernen)** und **„+“ (Satz hinzufügen)**. Einzelnen Satz entfernen: Zeile nach links wischen.
+  - Zwischen Wdh. und Gewicht steht immer ein „×“ (10 × 50 kg).
+  - **Einheit:** Tippen auf den Spaltenkopf schaltet kg ⇄ lbs (⇄ Stufe, wenn das Gerät Stufen hat). Die Werte werden sofort umgerechnet. Die Zeile darunter (lbs bzw. kg) hat eine feste Höhe, damit nichts verrutscht; bei 0 bleibt sie leer.
+  - **RIR (Reserve):** farbiger Kreis 0 · 1 · 2 · 3 · 4+ („wie viele Wdh. wären noch gegangen“). Option „RIR beim Abhaken abfragen“: Spalte ausgeblendet, beim ✓ erscheint die Auswahl, erst danach ist der Satz abgehakt.
+  - **✓:** nur möglich, wenn Wdh., Gewicht (außer Körpergewicht) und RIR (bei Spalte) eingetragen sind – sonst wackelt die Zeile und das fehlende Feld wird rot. Abgehakt → Haptik, Pausentimer dieser Übung startet, Gewichtsvorschlag für den nächsten Satz (9.3).
+  - Offene Sätze sind farbig hinterlegt; abgehakte Sätze sind grau und **gesperrt**. Haken lassen sich nur **von unten nach oben** wieder lösen (Schloss-Symbol bei den oberen), weil die Vorschläge aufeinander aufbauen.
+  - Unter der Tabelle zwei breite Knöpfe **„−“ (letzten offenen Satz entfernen)** und **„+“ (Satz hinzufügen)**; die Liste rollt dabei mit, sodass die Knöpfe unter dem Finger bleiben.
   - Körpergewichtsübungen: Spalte heißt **„kg+ Zusatzgewicht“** (Default 0).
   - Aufwärmsätze (A1, A2 …) grau markiert, zählen nicht für Volumen/Rekorde/Progression.
 - Satz-Typen je Übung (aus DB-Kategorie, änderbar): **Gewicht×Wdh.** (Standard) · **nur Wdh.** (Körpergewicht) · **Zeit** (z. B. Plank) · **Distanz+Zeit** (Cardio).
@@ -135,20 +137,22 @@ Jeder Satz ist beim Start **mit Werten gefüllt**, nie leer:
 - Neue Übung: Wdh. = Mitte des Zielbereichs, Gewicht = letzter bekannter Wert dieser Übung (aus anderem Plan/Studio) oder 0.
 
 ### 5.3 Aktionsmenü Übung (⋯ in der Übersicht, Wischen rechts)
-Gleiche Einträge und Reihenfolge wie die Chips auf dem Übungs-Screen (Funktionsparität): Notiz · Info · Tauschen · Historie · Einheit/Gewichte · Wdh.-Bereich · Pause · Aufwärmen · Entfernen.
+Info · Zu Favoriten hinzufügen / entfernen · Tauschen · Entfernen. Alles Weitere über die Chips auf dem Übungs-Screen. Auch im Aktionsmenü der Plan-Übungen gibt es „Zu Favoriten hinzufügen“.
 
 ### 5.4 Übung hinzufügen / tauschen
 Gemeinsamer Auswahl-Screen (Titel „Übung hinzufügen“ bzw. „Übung austauschen“, oben rechts „+ Erstellen“):
 - Beim Tauschen oben die aktuelle Übung in gestricheltem Rahmen, darunter „Austauschen gegen:“.
 - Segment **Ähnliche Übungen** (gleiche Zielmuskeln, sortiert nach Ähnlichkeit, „Beste“ zuerst) · **Alle Übungen** (alphabetisch mit Buchstaben-Überschriften, Anzahl „Übungen: 873“).
-- Suche, Filter-Pillen **Muskel ▾** und **Ausrüstung ▾** (öffnen Bild-Filter-Raster).
+- Suche, Filter-Pillen **Muskel ▾**, **Ausrüstung ▾**, **Mehr ▾** (öffnen Bild-Filter-Raster; einzeilig, seitlich scrollbar).
+- Beim Runterscrollen klappt der ganze Kopf (Suche, Filter, aktuelle Übung) zu einer schmalen Leiste zusammen; Antippen springt nach oben.
 - Rechts in der Zeile: wie oft du die Übung schon gemacht hast.
 - Beim Tauschen werden Plan-Einstellungen (Sätze, Pause, Wdh.-Bereich) übernommen, Gewicht neu vorgeschlagen.
 
 ### 5.5 Pausieren / Beenden **[FEST]**
-Ganz unten in der Liste ein großer Knopf:
-- **Alle Übungen abgeschlossen** → **„Training beenden“** → Bestätigung „Training wirklich beenden?“ [Beenden] [Abbrechen] → Zusammenfassung.
-- **Nicht alle abgeschlossen** → **„Training pausieren“** → Dialog „Training beenden?“ mit
+Unten im Training (Übersicht und Übungs-Screen) eine farbige Leiste mit Pfeil; hochziehen oder antippen zeigt **„Training pausieren“** und **„Training beenden“**:
+- **Training pausieren** → sofort pausiert, zurück zum Start.
+- **Training beenden**, alle Übungen abgeschlossen → Bestätigung „Training wirklich beenden?“ [Beenden] [Abbrechen] → Zusammenfassung.
+- **Training beenden**, nicht alle abgeschlossen → Dialog „Noch nicht alles erledigt“ mit Knöpfen untereinander:
   - [Pausieren] → Training bleibt offen, Home zeigt „Fortsetzen“ (auch Tage später).
   - [Trotzdem beenden] → Zusammenfassung (nicht erledigte Sätze zählen als nicht gemacht).
 - Aktionsmenü Training (⋯ im Kopf): Training verwerfen (doppelte Bestätigung).
@@ -168,6 +172,7 @@ Knopf **„Weiter“** → Speichern, Backup, Sync (Sync-Punkt dreht sich) → z
 - Läuft auch bei gesperrtem Bildschirm / App im Hintergrund: Foreground-Service mit Benachrichtigung (Countdown, sichtbar auf Sperrbildschirm, Knöpfe +15 s / Überspringen).
 - Ende: **kurzer Signalton + Vibration**, auch bei gesperrtem Handy (Ton-Lautstärke/aus in Optionen).
 - Der Timer ist nur Hilfe – man kann jederzeit weitermachen; neuer Haken startet neuen Timer.
+- **Je Übung ein eigener Timer**, mehrere laufen gleichzeitig (z. B. zwei Übungen im Wechsel). Jeder Timer gibt seinen eigenen Ton. Die Benachrichtigung zeigt den Timer, der als nächstes abläuft, und wie viele weitere laufen.
 
 ---
 
@@ -220,7 +225,8 @@ Generiert aus der Feature-Registry (AI_RULES §5). Gruppen:
 | Training | Gewichtsvorschläge (Progression) anzeigen | an |
 | | „Schaffbar“-Spalte (RIR) anzeigen | an |
 | | lbs zusätzlich unter kg anzeigen | an |
-| | RIR nach jedem Satz automatisch abfragen | aus |
+| | Fotos statt Muskel-Männchen als Übungsbild | aus |
+| | RIR beim Abhaken abfragen (Spalte dann ausgeblendet) | aus |
 | | Pausentimer automatisch starten | an |
 | | Lautstärke „Gleich geht's los“-Ton (10 s vor Pausenende) | 50 % (0 % = aus) |
 | | Lautstärke Pausenende-Ton | 50 % (0 % = aus) |
@@ -280,8 +286,11 @@ Kraft 3–6 · Muskelaufbau 8–12 · Ausdauer 15–20. Ziel-RIR: Kraft 2, Muske
 ### 9.4 Gewichtsschritte (Default, pro Studio änderbar)
 Langhantel 2,5 kg · SZ-Stange 2,5 kg · Kurzhantel 2 kg · Kabelzug 2,5 kg · Maschine 5 kg bzw. 1 Stufe · Kettlebell 4 kg · Körpergewicht: Wdh. statt Gewicht.
 
-### 9.5 Gerätestufen
-Pro Studio und Übung (= Gerät): Tabelle Stufe → kg (frei eintragbar) **oder** lineare Regel `kg = Start + Stufe × Schritt`. Eingabe einer Stufe zeigt sofort kg; gespeichert werden kg + Roheingabe.
+### 9.5 Gerät (Bereich, Schrittweite, Stufen)
+Chip **„Gerät“** im Übungs-Screen, je Studio und Übung:
+- **Min. kg / Max. kg** (optional) und **Schrittweite**. Vorgabe ist der Studio-Schritt der Ausrüstung (9.4); Haken „für alle … in diesem Studio übernehmen“ ändert den Studio-Standard.
+- **Alle Vorschläge** (Vorbelegung, Progression, Aufwärmen, Wiedereinstieg) werden auf das Raster `Min + k × Schritt` gerundet und auf den Bereich begrenzt – die App schlägt nie +2,5 kg vor, wenn das Gerät nur 5er-Schritte hat.
+- **Gerät mit Stufen** (optional): Tabelle Stufe → kg **oder** lineare Regel `kg = Start + Stufe × Schritt`. Dann ist die Eingabe in Stufen möglich (Einheiten-Kopf kg ⇄ lbs ⇄ Stufe), darunter sofort kg; Vorschläge springen nur auf vorhandene Stufen.
 
 ### 9.6 Wiedereinstieg nach Pause
 - Beim Start eines Trainings: Tage seit letztem abgeschlossenen Training ≥ Schwelle (Default 14) → Dialog mit Bild: „Du warst X Tage nicht da. War das eine Pause (z. B. krank)? Training leichter anpassen?“ [Ja, leichter] [Nein, normal].
@@ -301,12 +310,15 @@ Pro Studio und Übung (= Gerät): Tabelle Stufe → kg (frei eintragbar) **oder*
 - Aus der Historie gelernt: gemessene Zeit von Haken zu Haken je Übung und Gesamtdauer je Plan (gleitender Mittelwert der letzten 5 Trainings) ersetzen die Defaults schrittweise.
 
 ### 9.8 Plan-Generator
-Eingaben (große Bildknöpfe): **Typ** (Push · Pull · Beine · Ganzkörper · Oberkörper · Unterkörper) · **Dauer** (30/45/60/75/90 min oder frei) · **Ziel** optional (Muskelaufbau · Kraft · Ausdauer; Default aus Optionen) · Studio (aktuelles).
+Eingaben (große Bildknöpfe): **Typ** (Push · Pull · Beine · Ganzkörper · Oberkörper · Unterkörper) **oder Muskeln selbst wählen** · **Dauer** (30/45/60/75/90 min) · **Ziel** optional (Muskelaufbau · Kraft · Ausdauer) · Studio (aktuelles).
+
+**Muskeln selbst wählen:** Haken setzen → großes Muskel-Männchen (vorne + hinten, mit zwei Fingern zoombar). Muskel antippen zeigt den Namen; 1× = wenig, 2× = mittel, 3× = viel, 4× = aus (Farbe wird kräftiger). Die Auswahl bleibt erhalten, auch wenn der Haken raus ist oder neu gemischt wird. Ein Muskel mit „viel“ kommt öfter dran; Übungen, die mehrere gewählte Muskeln treffen (auch als Hilfsmuskel), werden bevorzugt, Übungen für nicht gewählte Muskeln abgewertet.
 Ablauf:
 1. Muskelgruppen nach Typ (Push = Brust, Schultern vorne/seitlich, Trizeps; Pull = Rücken, Bizeps, hintere Schulter; Beine = Quadrizeps, Beinbeuger, Gesäß, Waden; Ganzkörper = je 1 Grundübung pro großer Gruppe …).
 2. Nur Übungen mit im Studio verfügbarer Ausrüstung.
 3. Bevorzugt Übungen, die schon trainiert wurden (Historie) und Favoriten; sonst bekannte Standardübungen (Liste in Config).
 4. Erst Grundübungen, dann Isolation; Satzanzahl/Wdh./Pause nach Ziel.
+4a. Reihenfolge: innerhalb von Grund- bzw. Isolationsübungen am **selben Gerät bleiben** (Kabelzug → Kabelzug). Beim Ganzkörper-Training stattdessen Ober- und Unterkörper abwechseln.
 5. Übungen hinzufügen, bis geschätzte Dauer (9.7) erreicht ist.
 6. Ergebnis als Vorschau → bearbeitbar → „Als Plan speichern“ oder „Direkt starten“.
 
@@ -398,10 +410,10 @@ Regeln (jede einzeln abschaltbar in Optionen, Karten wegwischbar):
 
 ## 16. Etappenplan **[erledigt]**
 
-Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version):
+Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version); **1.7** setzt das erste Feedback aus dem Test um (siehe CHANGELOG).
 Grundgerüst, Ersteinrichtung, Studios/Pläne/Training, Pausentimer, Update-Pop-up · GitHub-Sync + lokale Backups · Fortschritt, Rekorde, Historie, Körpergewicht · Progression, RIR, lbs, Gerätestufen, Notizen · Kopieren, Aufwärmsätze, eigene Übungen mit Foto · Wiedereinstieg, Vorschlagskarten, Erinnerungen · Plan-Generator, gelernte Dauer · Hintergründe, deutsche Anleitungen für alle Übungen.
 
-Weitere Versionen (1.7 …) nur nach neuen Wünschen.
+Weitere Versionen (1.8 …) nur nach neuen Wünschen.
 
 ---
 

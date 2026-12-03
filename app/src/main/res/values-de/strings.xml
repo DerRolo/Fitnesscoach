@@ -80,9 +80,9 @@
     <string name="f_auto_rest">Pausentimer automatisch starten</string>
     <string name="f_keep_screen">Bildschirm anlassen</string>
     <string name="f_keep_screen_desc">Während eines Trainings sperrt sich der Bildschirm nicht.</string>
-    <string name="f_rir_auto">Reserve automatisch abfragen</string>
-    <string name="f_rir_auto_desc">Nach jedem abgehakten Satz öffnet sich die Auswahl „noch geschafft“.</string>
-    <string name="f_rir_column">Spalte „Reserve“ (RIR)</string>
+    <string name="f_rir_auto">RIR beim Abhaken abfragen</string>
+    <string name="f_rir_auto_desc">Die Spalte RIR wird ausgeblendet; beim Haken fragt die App, wie viele Wiederholungen noch gegangen wären.</string>
+    <string name="f_rir_column">Spalte „RIR“ (Reserve)</string>
     <string name="f_rir_column_desc">Wie viele Wiederholungen wären noch gegangen (0–4)?</string>
     <string name="f_show_images">Übungsbilder im Training</string>
     <string name="f_show_lbs">lbs zusätzlich anzeigen</string>
@@ -182,7 +182,7 @@
     <string name="reps_short">Wdh.</string>
     <string name="rest">Pause</string>
     <string name="rest_timer">Pausentimer</string>
-    <string name="rir">Reserve</string>
+    <string name="rir">RIR</string>
     <string name="rir_explain">Wie viele Wiederholungen hättest du noch geschafft? 0 = gar keine mehr, 4+ = leicht.</string>
     <string name="rir_question">Noch geschafft?</string>
     <string name="save">Speichern</string>
@@ -370,6 +370,31 @@
     <string name="weekly_average">Wochenmittel</string>
     <string name="weight_hint">Hinweis</string>
     <string name="weight_steps">Gewichtsschritte</string>
+    <string name="f_photo_images">Fotos statt Muskel-Männchen</string>
+    <string name="f_photo_images_desc">Übungsbilder als Foto zeigen. Aus = gezeichnetes Männchen mit den trainierten Muskeln.</string>
+    <string name="notif_more_timers">+%1$d weitere Pausen laufen</string>
+    <string name="unlock_lower_first">Erst die Sätze darunter wieder öffnen</string>
+    <string name="fill_set_first">Bitte erst Wdh., Gewicht und RIR eintragen</string>
+    <string name="device">Gerät</string>
+    <string name="device_explain">Was dieses Gerät in diesem Studio hergibt. Die Gewichtsvorschläge halten sich an Bereich und Schrittweite.</string>
+    <string name="device_min">Min. kg</string>
+    <string name="device_max">Max. kg</string>
+    <string name="device_step">Schrittweite (kg)</string>
+    <string name="device_studio_default">Schrittweite für alle „%1$s“ in diesem Studio übernehmen</string>
+    <string name="device_has_levels">Gerät mit Stufen</string>
+    <string name="device_levels_hint">Am Gerät stehen Stufen (1, 2, 3 …) statt kg.</string>
+    <string name="favorite_add">Zu Favoriten hinzufügen</string>
+    <string name="favorite_remove">Aus Favoriten entfernen</string>
+    <string name="training_controls">Training pausieren oder beenden</string>
+    <string name="not_all_done_title">Noch nicht alles erledigt</string>
+    <string name="gen_muscles">Muskeln selbst wählen</string>
+    <string name="gen_muscles_hint">Statt Push, Pull … am Männchen antippen: 1× wenig, 2× mittel, 3× viel, 4× aus. Mit zwei Fingern zoomen.</string>
+    <string name="gen_tap_hint">Muskel antippen</string>
+    <string name="gen_custom_name">Eigene Auswahl</string>
+    <string name="focus_low">wenig</string>
+    <string name="focus_mid">mittel</string>
+    <string name="focus_high">viel</string>
+    <string name="focus_off">aus</string>
     <string-array name="cheers">
         <item>Sauber, geschafft!</item>
         <item>Stark gemacht!</item>

@@ -2,76 +2,200 @@ package de.fitnesscoach.core.designsystem
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 
 /**
- * Eigene, vereinfachte Muskelkarte (vorne + hinten). Koordinaten in einem 100 × 200 Raster je Seite.
- * Eine Fläche pro Muskelgruppe der Übungsdatenbank.
+ * Muskel-Männchen (vorne + hinten) mit Intensitätsfärbung.
+ * Polygone: siehe MuscleShapes.kt (MIT-Lizenz). Raster je Seite 100 × 220.
  */
 enum class BodySide { FRONT, BACK }
 
-private data class Region(val muscle: String, val side: BodySide, val cx: Float, val cy: Float, val rx: Float, val ry: Float)
+/** Zuordnung Polygon-Region → Muskelgruppen der Übungsdatenbank. Erste = Hauptmuskel der Region. */
+object MuscleRegions {
+    private val MAP: Map<String, List<String>> = mapOf(
+        "chest" to listOf("chest"),
+        "abs" to listOf("abdominals"),
+        "obliques" to listOf("abdominals"),
+        "biceps" to listOf("biceps"),
+        "triceps" to listOf("triceps"),
+        "neck" to listOf("neck"),
+        "front_deltoids" to listOf("shoulders"),
+        "back_deltoids" to listOf("shoulders"),
+        "abductors" to listOf("adductors"),      // Innenseite Oberschenkel (vorne)
+        "abductor" to listOf("adductors"),       // Innenseite Oberschenkel (hinten)
+        "quadriceps" to listOf("quadriceps"),
+        "calves" to listOf("calves"),
+        "left_soleus" to listOf("calves"),
+        "right_soleus" to listOf("calves"),
+        "forearm" to listOf("forearms"),
+        "trapezius" to listOf("traps"),
+        "upper_back" to listOf("lats", "middle back"),
+        "lower_back" to listOf("lower back"),
+        "gluteal" to listOf("glutes", "abductors"),
+        "hamstring" to listOf("hamstrings"),
+    )
 
-private val REGIONS: List<Region> = buildList {
-    fun both(m: String, s: BodySide, dx: Float, cy: Float, rx: Float, ry: Float) {
-        add(Region(m, s, 50 - dx, cy, rx, ry)); add(Region(m, s, 50 + dx, cy, rx, ry))
-    }
-    // vorne
-    add(Region("neck", BodySide.FRONT, 50f, 30f, 5f, 4f))
-    both("shoulders", BodySide.FRONT, 19f, 42f, 7f, 7f)
-    both("chest", BodySide.FRONT, 8.5f, 50f, 8f, 7f)
-    add(Region("abdominals", BodySide.FRONT, 50f, 78f, 8f, 17f))
-    both("biceps", BodySide.FRONT, 25f, 60f, 4.5f, 9f)
-    both("forearms", BodySide.FRONT, 29f, 83f, 4f, 10f)
-    both("abductors", BodySide.FRONT, 15f, 104f, 4f, 7f)
-    both("adductors", BodySide.FRONT, 4f, 116f, 3.5f, 9f)
-    both("quadriceps", BodySide.FRONT, 10f, 128f, 6.5f, 19f)
-    both("calves", BodySide.FRONT, 10f, 168f, 4.5f, 13f)
-    // hinten
-    add(Region("neck", BodySide.BACK, 50f, 30f, 5f, 4f))
-    both("traps", BodySide.BACK, 7f, 38f, 8f, 6f)
-    both("shoulders", BodySide.BACK, 19f, 42f, 7f, 7f)
-    add(Region("middle back", BodySide.BACK, 50f, 54f, 7f, 8f))
-    both("lats", BodySide.BACK, 11f, 64f, 6f, 13f)
-    add(Region("lower back", BodySide.BACK, 50f, 86f, 7f, 8f))
-    both("triceps", BodySide.BACK, 25f, 60f, 4.5f, 9f)
-    both("forearms", BodySide.BACK, 29f, 83f, 4f, 10f)
-    both("glutes", BodySide.BACK, 8f, 104f, 8f, 8f)
-    both("hamstrings", BodySide.BACK, 10f, 132f, 6.5f, 17f)
-    both("calves", BodySide.BACK, 10f, 168f, 5f, 13f)
+    /** Muskelgruppen einer Region (leer = neutral, z. B. Kopf, Knie). */
+    fun muscles(region: String): List<String> = MAP[region].orEmpty()
+
+    /** Alle wählbaren Regionen (eine Region kann vorne und hinten vorkommen). */
+    val selectable: Set<String> get() = MAP.keys
 }
 
-private fun DrawScope.body(scale: Float, ox: Float, color: Color) {
-    fun rr(x: Float, y: Float, w: Float, h: Float, r: Float) = drawRoundRect(
-        color, topLeft = Offset(ox + x * scale, y * scale), size = Size(w * scale, h * scale),
-        cornerRadius = CornerRadius(r * scale, r * scale),
-    )
-    drawCircle(color, radius = 9f * scale, center = Offset(ox + 50f * scale, 14f * scale))
-    rr(44f, 24f, 12f, 10f, 3f)          // Hals
-    rr(30f, 34f, 40f, 66f, 10f)         // Rumpf
-    rr(19f, 36f, 11f, 30f, 5f); rr(70f, 36f, 11f, 30f, 5f)     // Oberarme
-    rr(22f, 70f, 10f, 28f, 5f); rr(68f, 70f, 10f, 28f, 5f)     // Unterarme
-    drawCircle(color, 4.5f * scale, Offset(ox + 27f * scale, 102f * scale)); drawCircle(color, 4.5f * scale, Offset(ox + 73f * scale, 102f * scale))
-    rr(32f, 96f, 36f, 16f, 7f)          // Becken
-    rr(32f, 106f, 16f, 44f, 7f); rr(52f, 106f, 16f, 44f, 7f)   // Oberschenkel
-    rr(34f, 152f, 12f, 34f, 6f); rr(54f, 152f, 12f, 34f, 6f)   // Unterschenkel
-    rr(33f, 186f, 13f, 6f, 3f); rr(54f, 186f, 13f, 6f, 3f)     // Füße
+private val cache = HashMap<Shape, Path>()
+private fun Shape.path(): Path = cache.getOrPut(this) {
+    Path().apply {
+        moveTo(points[0], points[1])
+        var i = 2
+        while (i + 1 < points.size) { lineTo(points[i], points[i + 1]); i += 2 }
+        close()
+    }
+}
+
+private fun Shape.contains(x: Float, y: Float): Boolean {
+    var inside = false
+    val n = points.size / 2
+    var j = n - 1
+    for (i in 0 until n) {
+        val xi = points[2 * i]; val yi = points[2 * i + 1]
+        val xj = points[2 * j]; val yj = points[2 * j + 1]
+        if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside
+        j = i
+    }
+    return inside
+}
+
+/** Region an einer Position im 100×220-Raster (exakter Treffer, sonst nächste Region in der Nähe). */
+private fun hitRegion(side: BodySide, x: Float, y: Float): String? {
+    val shapes = SHAPES.filter { it.side == side && MuscleRegions.muscles(it.region).isNotEmpty() }
+    shapes.firstOrNull { it.contains(x, y) }?.let { return it.region }
+    return shapes.minByOrNull { s ->
+        var best = Float.MAX_VALUE
+        var i = 0
+        while (i + 1 < s.points.size) {
+            val dx = s.points[i] - x; val dy = s.points[i + 1] - y
+            best = minOf(best, dx * dx + dy * dy); i += 2
+        }
+        best
+    }?.takeIf { s ->
+        var best = Float.MAX_VALUE
+        var i = 0
+        while (i + 1 < s.points.size) {
+            val dx = s.points[i] - x; val dy = s.points[i + 1] - y
+            best = minOf(best, dx * dx + dy * dy); i += 2
+        }
+        best < 16f
+    }?.region
 }
 
 /**
- * @param target Zielmuskeln (hell), [helper] Hilfsmuskeln (gedämpft).
- * @param onTap bei Bearbeitung: liefert den getippten Muskel.
+ * Muskel-Männchen mit Intensität je Muskelgruppe (0 … 1).
+ * @param zoomable Finger-Zoom (Plan-Generator).
+ * @param selectedRegion Region, die zusätzlich umrandet wird.
+ * @param onTapRegion liefert die getippte Region (siehe [MuscleRegions]).
+ */
+@Composable
+fun MuscleHeatMap(
+    intensity: Map<String, Float>,
+    modifier: Modifier = Modifier,
+    sides: List<BodySide> = listOf(BodySide.FRONT, BodySide.BACK),
+    zoomable: Boolean = false,
+    selectedRegion: String? = null,
+    onTapRegion: ((String) -> Unit)? = null,
+) {
+    val c = Fc.colors
+    val neutral = if (c.isDark) Color(0xFF4A4A4A) else Color(0xFFC4CACF)
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    val zoomGesture = Modifier.pointerInput(Unit) {
+        // Zwei Finger = zoomen; gezoomt mit einem Finger verschieben. Sonst bleibt Scrollen/Tippen frei.
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            var moved = 0f
+            do {
+                val event = awaitPointerEvent()
+                val fingers = event.changes.count { it.pressed }
+                val z = event.calculateZoom()
+                val p = event.calculatePan()
+                moved += p.getDistance()
+                if (fingers >= 2 || (zoom > 1f && moved > viewConfiguration.touchSlop)) {
+                    zoom = (zoom * z).coerceIn(1f, 4f)
+                    pan = if (zoom == 1f) Offset.Zero else pan + p
+                    event.changes.forEach { if (it.pressed) it.consume() }
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+    Box(modifier.clipToBounds().then(if (zoomable) zoomGesture else Modifier)) {
+        Row(
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y
+            },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            sides.forEach { side ->
+                Canvas(
+                    Modifier.weight(1f).aspectRatio(100f / 220f).then(
+                        if (onTapRegion != null) Modifier.pointerInput(side, onTapRegion) {
+                            detectTapGestures { p ->
+                                val s = minOf(size.width / 100f, size.height / 220f)
+                                val ox = (size.width - 100f * s) / 2f
+                                val oy = (size.height - 220f * s) / 2f
+                                hitRegion(side, (p.x - ox) / s, (p.y - oy) / s)?.let(onTapRegion)
+                            }
+                        } else Modifier
+                    )
+                ) {
+                    val s = minOf(size.width / 100f, size.height / 220f)
+                    val ox = (size.width - 100f * s) / 2f
+                    val oy = (size.height - 220f * s) / 2f
+                    withTransform({ translate(ox, oy); scale(s, s, Offset.Zero) }) {
+                    SHAPES.filter { it.side == side }.forEach { shape ->
+                        val muscles = MuscleRegions.muscles(shape.region)
+                        val level = muscles.maxOfOrNull { intensity[it] ?: 0f } ?: 0f
+                        val col = when {
+                            muscles.isEmpty() -> neutral
+                            level <= 0f -> c.muscleOff
+                            else -> lerp(c.muscleHelper, c.muscleTarget, level.coerceIn(0f, 1f))
+                        }
+                        drawPath(shape.path(), col)
+                        if (shape.region == selectedRegion) drawPath(shape.path(), c.text, style = Stroke(width = 1.2f))
+                    }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Einfache Variante: Zielmuskeln (voll) und Hilfsmuskeln (gedämpft).
+ * @param onTap liefert die Hauptmuskelgruppe der getippten Region.
  */
 @Composable
 fun MuscleMap(
@@ -81,51 +205,35 @@ fun MuscleMap(
     sides: List<BodySide> = listOf(BodySide.FRONT, BodySide.BACK),
     onTap: ((String) -> Unit)? = null,
 ) {
-    val c = Fc.colors
-    val base = if (c.isDark) Color(0xFF2A2A2A) else Color(0xFFDADDE0)
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        sides.forEach { side ->
-            Canvas(
-                Modifier.weight(1f).aspectRatio(0.5f).then(
-                    if (onTap != null) Modifier.pointerInput(side) {
-                        detectTapGestures { p ->
-                            val scale = size.height / 200f
-                            val ox = (size.width - 100f * scale) / 2f
-                            val x = (p.x - ox) / scale
-                            val y = p.y / scale
-                            REGIONS.filter { it.side == side }.minByOrNull { r ->
-                                val dx = (x - r.cx) / r.rx; val dy = (y - r.cy) / r.ry
-                                dx * dx + dy * dy
-                            }?.let { r ->
-                                val dx = (x - r.cx) / r.rx; val dy = (y - r.cy) / r.ry
-                                if (dx * dx + dy * dy < 2.5f) onTap(r.muscle)
-                            }
-                        }
-                    } else Modifier
-                )
-            ) {
-                val scale = size.height / 200f
-                val ox = (size.width - 100f * scale) / 2f
-                body(scale, ox, base)
-                REGIONS.filter { it.side == side }.forEach { r ->
-                    val col = when (r.muscle) {
-                        in target -> c.muscleTarget
-                        in helper -> c.muscleHelper
-                        else -> c.muscleOff
-                    }
-                    drawOval(
-                        col, topLeft = Offset(ox + (r.cx - r.rx) * scale, (r.cy - r.ry) * scale),
-                        size = Size(2 * r.rx * scale, 2 * r.ry * scale),
-                    )
-                }
-            }
+    val intensity = remember(target, helper) {
+        buildMap {
+            helper.forEach { put(it, 0.25f) }
+            target.forEach { put(it, 1f) }
         }
     }
+    MuscleHeatMap(
+        intensity, modifier, sides,
+        onTapRegion = onTap?.let { cb -> { r: String -> MuscleRegions.muscles(r).firstOrNull()?.let(cb) } },
+    )
+}
+
+/**
+ * Intensität je Muskelgruppe aus (Muskeln, Sätze): Zielmuskel zählt voll, Hilfsmuskel halb.
+ * Ergebnis normiert auf den stärksten Muskel = 1.
+ */
+fun muscleLoad(items: List<Triple<List<String>, List<String>, Int>>): Map<String, Float> {
+    val raw = HashMap<String, Float>()
+    items.forEach { (primary, secondary, sets) ->
+        val n = sets.coerceAtLeast(1).toFloat()
+        primary.forEach { raw[it] = (raw[it] ?: 0f) + n }
+        secondary.forEach { raw[it] = (raw[it] ?: 0f) + n * 0.5f }
+    }
+    val max = raw.values.maxOrNull() ?: return emptyMap()
+    return raw.mapValues { (it.value / max).coerceIn(0.15f, 1f) }
 }
 
 /** Welche Seite zeigt die Zielmuskeln am besten (für kleine Symbole)? */
 fun bestSide(primary: Collection<String>): BodySide {
-    val front = REGIONS.filter { it.side == BodySide.FRONT && it.muscle in primary }.size
-    val back = REGIONS.filter { it.side == BodySide.BACK && it.muscle in primary }.size
-    return if (back > front) BodySide.BACK else BodySide.FRONT
+    fun count(side: BodySide) = SHAPES.count { it.side == side && MuscleRegions.muscles(it.region).any { m -> m in primary } }
+    return if (count(BodySide.BACK) > count(BodySide.FRONT)) BodySide.BACK else BodySide.FRONT
 }

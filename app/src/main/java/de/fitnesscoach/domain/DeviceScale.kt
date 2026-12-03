@@ -36,3 +36,21 @@ object DeviceScale {
     fun levelFor(kg: Double, startKg: Double, stepKg: Double, table: Map<Int, Double>, maxLevel: Int = 40): Int =
         (0..maxLevel).minByOrNull { abs(kgFor(it.toDouble(), startKg, stepKg, table) - kg) } ?: 0
 }
+
+/**
+ * Was ein Gerät im Studio hergibt: Bereich und Schrittweite (SPEC 9.5).
+ * [levelKgs] = alle möglichen kg-Werte, wenn das Gerät in Stufen eingestellt wird.
+ */
+data class WeightGrid(val step: Double, val min: Double? = null, val max: Double? = null, val levelKgs: List<Double> = emptyList()) {
+    /** Nächster tatsächlich einstellbarer Wert. */
+    fun snap(kg: Double): Double {
+        if (kg <= 0.0 && (min == null || min <= 0.0)) return 0.0
+        if (levelKgs.isNotEmpty()) return levelKgs.minByOrNull { abs(it - kg) } ?: kg
+        val base = min ?: 0.0
+        val s = if (step > 0) step else 1.0
+        var v = base + ((kg - base) / s).let { kotlin.math.round(it) } * s
+        if (min != null) v = maxOf(v, min)
+        if (max != null) v = minOf(v, max)
+        return (v * 1000).roundToInt() / 1000.0
+    }
+}

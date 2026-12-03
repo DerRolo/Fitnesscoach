@@ -1,6 +1,11 @@
 package de.fitnesscoach.feature.exercises
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +36,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -199,38 +206,62 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
         } else {
             ScreenHeader(title, onBack = { nav.popBackStack() }) { createBtn() }
         }
-        if (isReplace) {
-            SegmentTabs(
-                listOf(stringResource(R.string.similar_exercises), stringResource(R.string.all_exercises)), similarTab,
-                Modifier.padding(horizontal = Dim.pad),
-            ) { similarTab = it }
-            Spacer(Modifier.height(8.dp))
-        }
-        OutlinedTextField(
-            value = query, onValueChange = { query = it }, singleLine = true,
-            leadingIcon = { Icon(Icons.Filled.Search, null) },
-            placeholder = { Text(stringResource(R.string.search)) },
-            shape = RoundedCornerShape(50),
-            colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = c.card, focusedContainerColor = c.card, unfocusedBorderColor = c.card),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Dim.pad),
-        )
-        Row(Modifier.padding(horizontal = Dim.pad, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilterPill(stringResource(R.string.muscle) + if (muscles.isNotEmpty()) " (${muscles.size})" else "", muscles.isNotEmpty()) { filterSheet = "muscle" }
-            FilterPill(stringResource(R.string.equipment) + if (equipment.isNotEmpty()) " (${equipment.size})" else "", equipment.isNotEmpty()) { filterSheet = "equipment" }
-            FilterPill(stringResource(R.string.more_filters) + if (more.isNotEmpty()) " (${more.size})" else "", more.isNotEmpty()) { filterSheet = "more" }
-        }
-        if (current != null) {
-            DashedBox(Modifier.padding(horizontal = Dim.pad)) {
-                ExerciseRow(current, catalog, lang, imageSize = 64.dp)
-            }
-            Spacer(Modifier.height(6.dp))
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = Dim.pad, vertical = 4.dp)) {
-            if (current != null) Text(stringResource(R.string.swap_with), color = c.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
-            else Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.n_exercises_total, filtered.size), color = c.textDim, fontWeight = FontWeight.SemiBold)
-        }
         val listState = rememberLazyListState()
+        // Beim Runterscrollen klappt der Kopf (Suche, Filter, aktuelle Übung) zu einer schmalen Leiste zusammen.
+        val compact by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+        AnimatedVisibility(visible = !compact, enter = expandVertically(), exit = shrinkVertically()) {
+            Column {
+            if (isReplace) {
+                SegmentTabs(
+                    listOf(stringResource(R.string.similar_exercises), stringResource(R.string.all_exercises)), similarTab,
+                    Modifier.padding(horizontal = Dim.pad),
+                ) { similarTab = it }
+                Spacer(Modifier.height(8.dp))
+            }
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                placeholder = { Text(stringResource(R.string.search)) },
+                shape = RoundedCornerShape(50),
+                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = c.card, focusedContainerColor = c.card, unfocusedBorderColor = c.card),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Dim.pad),
+            )
+            Row(Modifier.padding(horizontal = Dim.pad, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilterPill(stringResource(R.string.muscle) + if (muscles.isNotEmpty()) " (${muscles.size})" else "", muscles.isNotEmpty()) { filterSheet = "muscle" }
+                FilterPill(stringResource(R.string.equipment) + if (equipment.isNotEmpty()) " (${equipment.size})" else "", equipment.isNotEmpty()) { filterSheet = "equipment" }
+                FilterPill(stringResource(R.string.more_filters) + if (more.isNotEmpty()) " (${more.size})" else "", more.isNotEmpty()) { filterSheet = "more" }
+            }
+            if (current != null) {
+                DashedBox(Modifier.padding(horizontal = Dim.pad)) {
+                    ExerciseRow(current, catalog, lang, imageSize = 64.dp)
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = Dim.pad, vertical = 4.dp)) {
+                if (current != null) Text(stringResource(R.string.swap_with), color = c.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                else Spacer(Modifier.weight(1f))
+                Text(stringResource(R.string.n_exercises_total, filtered.size), color = c.textDim, fontWeight = FontWeight.SemiBold)
+            }
+            }
+        }
+        AnimatedVisibility(visible = compact, enter = expandVertically(), exit = shrinkVertically()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Dim.pad, vertical = 6.dp).clip(RoundedCornerShape(50)).background(c.card)
+                    .clickable { scope.launch { listState.animateScrollToItem(0) } }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Search, null, tint = c.textDim)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    query.ifBlank { current?.name(lang) ?: stringResource(R.string.search) }, color = c.text, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                val n = muscles.size + equipment.size + more.size
+                if (n > 0) Text("⚙ $n", color = c.accent, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.n_exercises_total, filtered.size), color = c.textDim, fontSize = 14.sp)
+            }
+        }
         LockedLazyColumn(
             state = listState, modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = Dim.pad, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -295,7 +326,7 @@ private fun FilterPill(text: String, active: Boolean, onClick: () -> Unit) {
             .border(1.dp, c.field, RoundedCornerShape(50)).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = if (active) c.onAccent else c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = if (active) c.onAccent else c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         Icon(Icons.Filled.ArrowDropDown, null, tint = if (active) c.onAccent else c.text)
     }
 }

@@ -58,29 +58,32 @@ class WorkoutViewModel(private val c: AppContainer, val sessionId: String) : Vie
     fun rest(seId: String, sec: Int) = edit { repo.setExerciseRest(seId, sec) }
     fun repRange(seId: String, min: Int, max: Int) = edit { repo.setExerciseRepRange(seId, min, max) }
     fun weightHint(seId: String, hint: String) = edit { repo.setWeightHint(seId, hint) }
-    fun saveScale(studioId: String, exerciseId: String, seId: String, start: Double, step: Double, table: Map<Int, Double>) = edit {
-        repo.saveDeviceScale(studioId, exerciseId, start, step, table)
-        repo.recalcLevels(seId)
-    }
-    suspend fun scale(studioId: String, exerciseId: String) = repo.scaleFor(studioId, exerciseId)
 
     /** Satz abhaken → Pausentimer starten (falls aktiviert). */
-    fun toggleDone(set: SetEntity, onDone: () -> Unit = {}) = viewModelScope.launch {
+    fun toggleDone(set: SetEntity, label: String = "", onDone: () -> Unit = {}) = viewModelScope.launch {
         val rest = repo.setDone(set.id, !set.done)
         if (state.value.session?.status == SessionStatus.FINISHED) repo.touchSession(sessionId)
         if (rest != null) {
-            if (c.settings.current().on(Feature.AUTO_REST) && rest > 0) c.restTimer.start(rest)
+            if (c.settings.current().on(Feature.AUTO_REST) && rest > 0) c.restTimer.start(set.sessionExerciseId, label, rest)
             onDone()
-        }
+        } else if (set.done) c.restTimer.skip(set.sessionExerciseId)
     }
 
-    suspend fun pause() { repo.pause(sessionId); c.restTimer.skip() }
+    /** Satz abhaken mit gleichzeitig gesetzter Reserve (Abfrage beim Abhaken). */
+    fun doneWithRir(set: SetEntity, rir: Int, label: String) = viewModelScope.launch {
+        repo.updateSetRir(set.id, rir)
+        val rest = repo.setDone(set.id, true)
+        if (state.value.session?.status == SessionStatus.FINISHED) repo.touchSession(sessionId)
+        if (rest != null && rest > 0 && c.settings.current().on(Feature.AUTO_REST)) c.restTimer.start(set.sessionExerciseId, label, rest)
+    }
+
+    suspend fun pause() { repo.pause(sessionId); c.restTimer.skipAll() }
     suspend fun finish() {
         repo.finish(sessionId)
-        c.restTimer.skip()
+        c.restTimer.skipAll()
         runCatching { c.backups.create() } // automatische Sicherung nach jedem Training
         c.sync.schedule(0)
     }
-    suspend fun discard() { repo.discard(sessionId); c.restTimer.skip() }
+    suspend fun discard() { repo.discard(sessionId); c.restTimer.skipAll() }
     suspend fun delete() { repo.deleteSession(sessionId) }
 }

@@ -1,5 +1,6 @@
 package de.fitnesscoach.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -186,7 +187,11 @@ data class BodyweightEntity(
     val updatedAt: Long,
 )
 
-/** Gerätestufen je Studio + Übung: Tabelle "stufe:kg;…" oder lineare Regel kg = startKg + stufe × stepKg. */
+/**
+ * Gerät je Studio + Übung (SPEC 9.5):
+ * - Gewichtsbereich [minKg … maxKg] und Schrittweite [weightStepKg] – Vorschläge halten sich daran.
+ * - Optional Stufen ([usesLevels]): Tabelle "stufe:kg;…" oder lineare Regel kg = startKg + stufe × stepKg.
+ */
 @Serializable
 @Entity(tableName = "device_scale", primaryKeys = ["studioId", "exerciseId"])
 data class DeviceScaleEntity(
@@ -196,6 +201,10 @@ data class DeviceScaleEntity(
     val stepKg: Double,
     val levels: String,
     val updatedAt: Long,
+    val minKg: Double? = null,
+    val maxKg: Double? = null,
+    val weightStepKg: Double? = null,
+    @ColumnInfo(defaultValue = "0") val usesLevels: Boolean = false,
 )
 
 @Serializable

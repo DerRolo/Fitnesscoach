@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -79,7 +81,8 @@ import de.fitnesscoach.core.designsystem.Fc
 import de.fitnesscoach.core.designsystem.FcCard
 import de.fitnesscoach.core.designsystem.InfoTile
 import de.fitnesscoach.core.designsystem.MoreButton
-import de.fitnesscoach.core.designsystem.MuscleMap
+import de.fitnesscoach.core.designsystem.MuscleHeatMap
+import de.fitnesscoach.core.designsystem.muscleLoad
 import de.fitnesscoach.core.designsystem.PrimaryButton
 import de.fitnesscoach.core.designsystem.SheetAction
 import de.fitnesscoach.core.designsystem.StatusChip
@@ -327,6 +330,7 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
     var order by remember(ui.exercises) { mutableStateOf(ui.exercises) }
     var planSheet by remember { mutableStateOf(false) }
     var peSheet by remember { mutableStateOf<PlanExerciseEntity?>(null) }
+    val favorites by container.repo.dao.favorites().collectAsStateWithLifecycle(initialValue = emptyList())
     var peSettings by remember { mutableStateOf<PlanExerciseEntity?>(null) }
     var notePe by remember { mutableStateOf<PlanExerciseEntity?>(null) }
     var noteText by remember { mutableStateOf("") }
@@ -385,12 +389,11 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
                             InfoTile(Icons.Filled.FitnessCenter, stringResource(R.string.n_sets, order.sumOf { it.sets }))
                         }
                         Spacer(Modifier.width(10.dp))
-                        val ex = order.mapNotNull { catalog.get(it.exerciseId) }
-                        MuscleMap(
-                            target = ex.flatMap { it.primary }.toSet(),
-                            helper = ex.flatMap { it.secondary }.toSet(),
-                            modifier = Modifier.weight(1f).height(150.dp),
-                        )
+                        // Färbung nach Belastung: Sätze je Muskel, Zielmuskel voll, Hilfsmuskel halb
+                        val load = remember(order) {
+                            muscleLoad(order.mapNotNull { pe -> catalog.get(pe.exerciseId)?.let { Triple(it.primary, it.secondary, pe.sets) } })
+                        }
+                        MuscleHeatMap(load, Modifier.weight(1f).height(170.dp))
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -455,6 +458,11 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
             title = catalog.get(pe.exerciseId)?.name(lang) ?: "",
             actions = listOf(
                 SheetAction(stringResource(R.string.info), Icons.Filled.Info) { nav.navigate(Routes.info(pe.exerciseId)) },
+                if (pe.exerciseId in favorites) SheetAction(stringResource(R.string.favorite_remove), Icons.Filled.StarBorder) {
+                    scope.launch { container.repo.toggleFavorite(pe.exerciseId, false) }
+                } else SheetAction(stringResource(R.string.favorite_add), Icons.Filled.Star) {
+                    scope.launch { container.repo.toggleFavorite(pe.exerciseId, true) }
+                },
                 SheetAction(stringResource(R.string.swap), Icons.Filled.SwapHoriz) { nav.navigate(Routes.picker(PickerMode.PLAN_REPLACE, pe.id)) },
                 SheetAction(stringResource(R.string.sets_reps_rest), Icons.Filled.Tune) { peSettings = pe },
                 SheetAction(stringResource(R.string.note), Icons.Filled.StickyNote2) {

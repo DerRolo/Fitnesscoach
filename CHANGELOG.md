@@ -3,6 +3,36 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [1.7] – 2026-12-03
+### Neu
+- Neues Muskel-Männchen (vorne + hinten) mit echten Muskelformen. Auf den Plan-Karten wird es nach Belastung eingefärbt: je mehr Sätze ein Muskel bekommt, desto kräftiger; Hilfsmuskeln zählen halb.
+- Übungsbilder: Standard ist jetzt das Muskel-Männchen. Option „Fotos statt Muskel-Männchen“ in den Optionen. Bei Infos und Anleitung bleiben die Fotos.
+- Plan-Generator: „Muskeln selbst wählen“ – am Männchen antippen (1× wenig, 2× mittel, 3× viel, 4× aus), mit zwei Fingern zoomen. Die Auswahl bleibt beim Neu-Mischen erhalten.
+- Plan-Generator: sinnvolle Reihenfolge – Grundübungen zuerst, am selben Gerät bleiben (Kabelzug → Kabelzug); beim Ganzkörper-Training Ober- und Unterkörper im Wechsel.
+- Knopf „Gerät“ im Übungs-Screen: Min./Max. kg, Schrittweite (auch als Studio-Standard) und optional Stufen. Alle Gewichtsvorschläge halten sich daran.
+- Jede Übung hat ihren eigenen Pausentimer; mehrere laufen gleichzeitig, jeder mit eigenem Ton.
+- Hochziehbare Leiste unten im Training: „Training pausieren“ und „Training beenden“, ohne erst zur Übersicht zu scrollen.
+- Favoriten im Aktionsmenü (Training und Plan) und als Stern-Chip im Übungs-Screen.
+- Sind alle Sätze einer Übung abgehakt, wischt die App automatisch zur nächsten offenen Übung.
+
+### Geändert
+- Satz-Tabelle: „×“ zwischen Wdh. und Gewicht, Spalte heißt „RIR“. Einheit per Tipp auf den Spaltenkopf umschalten (kg ⇄ lbs ⇄ Stufe), die Werte werden sofort umgerechnet. Die lbs/kg-Zeile hat eine feste Höhe – nichts verrutscht mehr.
+- Abhaken nur, wenn Wdh., Gewicht und RIR eingetragen sind (sonst wackelt die Zeile, das fehlende Feld wird rot). Mit „RIR beim Abhaken abfragen“ ist die Spalte ausgeblendet und die Abfrage kommt beim Haken.
+- Abgehakte Sätze sind gesperrt und grau, offene farbig; Haken lassen sich nur von unten nach oben lösen.
+- Kein Wisch-Löschen mehr in der Satz-Tabelle – Wischen wechselt dort nur die Übung. In der Trainingsübersicht bleibt nach links wischen = entfernen mit „Rückgängig“.
+- „+“/„−“ bei den Sätzen: die Liste rollt mit, die Knöpfe bleiben unter dem Finger.
+- Übung tauschen/hinzufügen: der Kopf klappt beim Scrollen zu einer schmalen Leiste zusammen.
+
+### Behoben
+- Beim Umschalten kg ⇄ lbs wurde die Zahl im gerade bearbeiteten Feld nicht umgerechnet.
+- „= 0 kg“ erschien bei Sätzen ohne Gewicht.
+- Pausieren-Dialog: Knöpfe lagen übereinander („Trotzdem beenden“ / „Weiter trainieren“).
+- Abgeschnittene Beschriftungen („Reserve“, „Mehr“) in Tabellenkopf, Filtern und Reitern.
+- Build ohne Keystore-Secret brach ab; Signatur braucht jetzt nur noch das Secret `KEYSTORE_B64`.
+
+### Intern
+- Datenbank-Schema 3 (Gerätebereich und Schrittweite je Übung), Migration von 1.6 automatisch.
+
 ## [1.6] – 2026-12-02
 Erste veröffentlichte Version. Enthält alles aus den geplanten Etappen 1.0 bis 1.6.
 

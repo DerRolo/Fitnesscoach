@@ -78,7 +78,10 @@ object Routes {
 fun AppRoot(container: AppContainer, settings: AppSettings) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
-    CompositionLocalProvider(LocalContainer provides container, LocalSettings provides settings, LocalSnackbar provides snackbar) {
+    CompositionLocalProvider(
+        LocalContainer provides container, LocalSettings provides settings, LocalSnackbar provides snackbar,
+        de.fitnesscoach.core.designsystem.LocalPhotoImages provides settings.on(de.fitnesscoach.core.settings.Feature.PHOTO_IMAGES),
+    ) {
         Box(Modifier.fillMaxSize().background(Fc.colors.background)) {
             NavHost(nav, startDestination = if (settings.setupDone) Routes.MAIN else Routes.SETUP) {
                 composable(Routes.SETUP) {

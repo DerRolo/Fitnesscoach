@@ -84,4 +84,39 @@ class Domain2Test {
         assertTrue(r.size >= 3)
         assertEquals(r.size, r.map { it.exerciseId }.toSet().size)
     }
+
+    @Test fun weightGridSnapsToDevice() {
+        val g = de.fitnesscoach.domain.WeightGrid(5.0, min = 5.0, max = 100.0)
+        assertEquals(25.0, g.snap(23.0), 1e-9)   // 2,5 kg mehr gibt das Gerät nicht her
+        assertEquals(5.0, g.snap(2.0), 1e-9)
+        assertEquals(100.0, g.snap(130.0), 1e-9)
+        val odd = de.fitnesscoach.domain.WeightGrid(5.0, min = 2.5)
+        assertEquals(22.5, odd.snap(21.0), 1e-9)
+        val levels = de.fitnesscoach.domain.WeightGrid(5.0, levelKgs = listOf(10.0, 17.0, 24.0))
+        assertEquals(17.0, levels.snap(19.0), 1e-9)
+    }
+
+    @Test fun generatorFocusAndOrder() {
+        fun f(id: String, mech: String, eq: String, p: String, sec: List<String> = emptyList()) =
+            de.fitnesscoach.domain.ExerciseFacts(id, id, mech, eq, listOf(p), "strength", "beginner", true, sec)
+        val facts = listOf(
+            f("bench", "compound", "barbell", "chest", listOf("triceps")),
+            f("fly", "isolation", "cable", "chest"),
+            f("push", "isolation", "cable", "triceps"),
+            f("curl", "isolation", "cable", "biceps"),
+            f("dip", "compound", "body only", "triceps", listOf("chest")),
+            f("squat", "compound", "barbell", "quadriceps"),
+        )
+        val r = de.fitnesscoach.domain.Generator.generate(
+            de.fitnesscoach.domain.GenInput(
+                de.fitnesscoach.domain.PlanType.LEGS, 30, de.fitnesscoach.domain.Goal.HYPERTROPHY, emptySet(), emptyMap(), emptyMap(),
+                focus = mapOf("chest" to 3, "triceps" to 1),
+            ), facts,
+        ).map { it.exerciseId }
+        assertTrue("squat" !in r && "curl" !in r)
+        // Grundübungen zuerst, Kabelzug-Übungen hintereinander
+        val firstIso = r.indexOfFirst { it == "fly" || it == "push" }
+        assertTrue(r.take(maxOf(firstIso, 0)).all { it == "bench" || it == "dip" })
+        if ("fly" in r && "push" in r) assertEquals(1, kotlin.math.abs(r.indexOf("fly") - r.indexOf("push")))
+    }
 }

@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomExerciseEntity::class, ExerciseNoteEntity::class,
         BodyweightEntity::class, DeviceScaleEntity::class, FavoriteEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -45,10 +45,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 1.6 → 1.7: Gerätebereich und Schrittweite je Übung. Bestehende Stufen-Einträge bleiben Stufen-Geräte. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `device_scale` ADD COLUMN `minKg` REAL")
+                db.execSQL("ALTER TABLE `device_scale` ADD COLUMN `maxKg` REAL")
+                db.execSQL("ALTER TABLE `device_scale` ADD COLUMN `weightStepKg` REAL")
+                db.execSQL("ALTER TABLE `device_scale` ADD COLUMN `usesLevels` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `device_scale` SET `usesLevels` = 1")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "fitnesscoach.db")
                 // Migrationen sind Pflicht (AI_RULES §2) – niemals destructive fallback.
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

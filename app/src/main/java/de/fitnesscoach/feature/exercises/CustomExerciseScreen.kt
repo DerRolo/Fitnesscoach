@@ -131,7 +131,7 @@ fun CustomExerciseScreen(nav: NavHostController, editId: String?) {
                     ) {
                         when {
                             imagePath != null -> AsyncImage(File(imagePath!!), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                            compare != null && showImage -> ExerciseImage(compare, container.catalog, Modifier.fillMaxSize())
+                            compare != null && showImage -> ExerciseImage(compare, container.catalog, Modifier.fillMaxSize(), forcePhoto = true)
                             else -> Icon(Icons.Filled.AddAPhoto, stringResource(R.string.photo), tint = c.textDim, modifier = Modifier.size(40.dp))
                         }
                     }

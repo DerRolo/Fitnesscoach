@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,10 +44,35 @@ import de.fitnesscoach.data.exercisedb.ExerciseCatalog
 import de.fitnesscoach.core.ui.guarded
 import kotlinx.coroutines.delay
 
-/** Übungsbild aus dem lokalen Speicher; animate = Start-/Endposition im Wechsel. */
+/** Fotos (true) oder Muskel-Männchen (false) als Übungsbild – Option „Übungsfotos“. */
+val LocalPhotoImages = staticCompositionLocalOf { false }
+
+/**
+ * Übungsbild: je nach Option Muskel-Männchen (Standard) oder Foto aus dem lokalen Speicher.
+ * animate = große Darstellung (Fotos: Start-/Endposition im Wechsel; Männchen: vorne + hinten).
+ * forcePhoto = immer Foto (z. B. Anleitung).
+ */
 @Composable
-fun ExerciseImage(exercise: Exercise?, catalog: ExerciseCatalog, modifier: Modifier = Modifier, animate: Boolean = false, contentScale: ContentScale = ContentScale.Crop) {
+fun ExerciseImage(
+    exercise: Exercise?, catalog: ExerciseCatalog, modifier: Modifier = Modifier, animate: Boolean = false,
+    contentScale: ContentScale = ContentScale.Crop, forcePhoto: Boolean = false,
+) {
     val c = Fc.colors
+    val figure = !forcePhoto && !LocalPhotoImages.current && exercise != null && exercise.customImage == null &&
+        (exercise.primary.isNotEmpty() || exercise.secondary.isNotEmpty())
+    if (figure) {
+        val ex = exercise!!
+        val intensity = remember(ex.id) {
+            buildMap { ex.secondary.forEach { put(it, 0.3f) }; ex.primary.forEach { put(it, 1f) } }
+        }
+        Box(modifier.background(c.card).padding(if (animate) 12.dp else 4.dp), contentAlignment = Alignment.Center) {
+            MuscleHeatMap(
+                intensity, Modifier.fillMaxSize(),
+                sides = if (animate) listOf(BodySide.FRONT, BodySide.BACK) else listOf(bestSide(ex.primary.ifEmpty { ex.secondary })),
+            )
+        }
+        return
+    }
     val images = (exercise?.customImage?.let { listOf(java.io.File(it)) } ?: exercise?.images.orEmpty().map { catalog.imageFile(it) })
         .filter { it.exists() }
     Box(modifier.background(if (c.isDark) Color(0xFF2A2A2A) else Color(0xFFE4E7EA)), contentAlignment = Alignment.Center) {
@@ -93,7 +119,7 @@ fun ExerciseRow(
                     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(c.accent.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(44.dp))
                     }
-                } else if (exercise != null && exercise.primary.isNotEmpty()) {
+                } else if (exercise != null && exercise.primary.isNotEmpty() && (LocalPhotoImages.current || exercise.customImage != null)) {
                     Box(
                         Modifier.align(Alignment.BottomEnd).size(imageSize * 0.42f)
                             .clip(RoundedCornerShape(10.dp)).background(c.card).border(1.dp, c.field, RoundedCornerShape(10.dp)).padding(2.dp)

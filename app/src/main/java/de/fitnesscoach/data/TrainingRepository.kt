@@ -22,6 +22,7 @@ import de.fitnesscoach.data.db.SetEntity
 import de.fitnesscoach.data.db.StudioEntity
 import de.fitnesscoach.data.exercisedb.ExerciseCatalog
 import de.fitnesscoach.domain.DeviceScale
+import de.fitnesscoach.domain.WeightGrid
 import de.fitnesscoach.domain.ExerciseResult
 import de.fitnesscoach.domain.GenItem
 import de.fitnesscoach.domain.Goal
@@ -249,8 +250,23 @@ class TrainingRepository(
         return se.id
     }
 
-    private suspend fun stepFor(studioId: String, exerciseId: String): Double =
+    private suspend fun stepFor(studioId: String, exerciseId: String): Double = gridFor(studioId, exerciseId).step
+
+    /** Studio-Standard-Schritt für die Ausrüstung dieser Übung. */
+    suspend fun studioStepFor(studioId: String, exerciseId: String): Double =
         TrainingMath.stepFor(catalog.get(exerciseId)?.equipment, dao.studio(studioId)?.steps.orEmpty())
+
+    /** Einstellbare Gewichte des Geräts (Bereich, Schrittweite, ggf. Stufen) – Vorschläge werden darauf gerundet. */
+    suspend fun gridFor(studioId: String, exerciseId: String): WeightGrid {
+        val d = dao.deviceScale(studioId, exerciseId)
+        val step = d?.weightStepKg?.takeIf { it > 0 } ?: studioStepFor(studioId, exerciseId)
+        val levelKgs = if (d?.usesLevels == true) {
+            val table = DeviceScale.parse(d.levels)
+            val maxLevel = maxOf(table.keys.maxOrNull() ?: 0, 30)
+            (0..maxLevel).map { DeviceScale.kgFor(it.toDouble(), d.startKg, d.stepKg, table) }.filter { it >= 0 }.distinct().sorted()
+        } else emptyList()
+        return WeightGrid(step, d?.minKg, d?.maxKg, levelKgs)
+    }
 
     /** Vorbelegung (SPEC 5.2): nie leere Felder. Testsätze: keine Vorschläge. */
     private suspend fun prefillSets(studioId: String, se: SessionExerciseEntity, sets: Int, warmups: Int, isTest: Boolean, factor: Double): List<SetEntity> {
@@ -261,7 +277,8 @@ class TrainingRepository(
             return (se.planExerciseId?.let { dao.setsForPlanExerciseNth(it, n, offset) }.orEmpty())
                 .ifEmpty { dao.setsForExerciseNth(se.exerciseId, n, offset) }.perf()
         }
-        val step = stepFor(studioId, se.exerciseId)
+        val grid = gridFor(studioId, se.exerciseId)
+        val step = grid.step
         val lastAny = nth(false, 0)
         val lastWasComeback = (dao.lastSessionWithExercise(se.exerciseId)?.comeback ?: 0) > 0
         var targets = if (isTest) TrainingMath.nextSession(emptyList(), sets, se.repMin, se.repMax, step, false)
@@ -273,11 +290,12 @@ class TrainingRepository(
             base.map { it.copy(kg = min(it.kg, cap)) }
         } else TrainingMath.nextSession(lastAny, sets, se.repMin, se.repMax, step, progression, nth(false, 1))
         if (factor < 0.999) targets = targets.map { it.copy(kg = TrainingMath.roundTo(it.kg * factor, step)) }
+        targets = targets.map { if (it.kg > 0) it.copy(kg = grid.snap(it.kg)) else it }
         val scale = scaleFor(studioId, se.exerciseId)
         val out = mutableListOf<SetEntity>()
         val firstKg = targets.firstOrNull()?.kg ?: 0.0
         repeat(warmups) { i ->
-            val kg = TrainingMath.roundTo(firstKg * (0.5 + 0.2 * i), step)
+            val kg = grid.snap(TrainingMath.roundTo(firstKg * (0.5 + 0.2 * i), step))
             out += newSet(se, out.size, reps = 10, kg = kg, warmup = true, scale = scale)
         }
         targets.forEach { tg -> out += newSet(se, out.size, tg.reps, tg.kg, warmup = false, scale = scale) }
@@ -313,7 +331,61 @@ class TrainingRepository(
     }
 
     suspend fun saveDeviceScale(studioId: String, exerciseId: String, startKg: Double, stepKg: Double, table: Map<Int, Double>) {
-        dao.upsertDeviceScale(DeviceScaleEntity(studioId, exerciseId, startKg, stepKg, DeviceScale.format(table), now()))
+        val old = dao.deviceScale(studioId, exerciseId)
+        dao.upsertDeviceScale(
+            (old ?: DeviceScaleEntity(studioId, exerciseId, startKg, stepKg, "", now()))
+                .copy(startKg = startKg, stepKg = stepKg, levels = DeviceScale.format(table), usesLevels = true, updatedAt = now())
+        )
+    }
+
+    /** Gerät-Einstellungen für den Dialog „Gerät“ (mit Studio-Standard als Vorgabe). */
+    data class DeviceSetup(
+        val minKg: Double?, val maxKg: Double?, val stepKg: Double, val usesLevels: Boolean,
+        val levelStartKg: Double, val levelStepKg: Double, val table: Map<Int, Double>, val studioStep: Double, val equipment: String?,
+    )
+
+    suspend fun deviceSetup(studioId: String, exerciseId: String): DeviceSetup {
+        val d = dao.deviceScale(studioId, exerciseId)
+        val studioStep = studioStepFor(studioId, exerciseId)
+        return DeviceSetup(
+            minKg = d?.minKg, maxKg = d?.maxKg, stepKg = d?.weightStepKg?.takeIf { it > 0 } ?: studioStep,
+            usesLevels = d?.usesLevels == true, levelStartKg = d?.startKg ?: 0.0, levelStepKg = d?.stepKg ?: 5.0,
+            table = d?.let { DeviceScale.parse(it.levels) }.orEmpty(), studioStep = studioStep, equipment = catalog.get(exerciseId)?.equipment,
+        )
+    }
+
+    /**
+     * Gerät speichern. [asStudioDefault] = Schrittweite gilt für die ganze Ausrüstungsart im Studio.
+     * Offene, nicht selbst geänderte Sätze der laufenden Übung werden auf das Raster gerundet.
+     */
+    suspend fun saveDeviceSetup(studioId: String, exerciseId: String, sessionExerciseId: String?, setup: DeviceSetup, asStudioDefault: Boolean) {
+        val ownStep = if (asStudioDefault) null else setup.stepKg.takeIf { it > 0 && it != setup.studioStep }
+        dao.upsertDeviceScale(
+            DeviceScaleEntity(
+                studioId, exerciseId, setup.levelStartKg, setup.levelStepKg, DeviceScale.format(setup.table), now(),
+                minKg = setup.minKg, maxKg = setup.maxKg, weightStepKg = ownStep, usesLevels = setup.usesLevels,
+            )
+        )
+        if (asStudioDefault && setup.stepKg > 0) {
+            val eq = setup.equipment ?: "other"
+            updateStudio(studioId) { st -> st.copy(steps = TrainingMath.formatSteps(TrainingMath.parseSteps(st.steps) + (eq to setup.stepKg))) }
+        }
+        val seId = sessionExerciseId ?: return
+        val se = dao.sessionExercise(seId) ?: return
+        val unit = when {
+            setup.usesLevels -> "LEVEL"
+            se.inputUnit == "LEVEL" -> "KG"
+            else -> se.inputUnit
+        }
+        if (unit != se.inputUnit) setExerciseUnit(seId, unit)
+        val grid = gridFor(studioId, exerciseId)
+        val scale = scaleFor(studioId, exerciseId)
+        dao.upsertSets(dao.setsOf(seId).filter { !it.done && !it.userEdited && it.weightKg > 0 }.map { st ->
+            val kg = grid.snap(st.weightKg)
+            val raw = rawFor(kg, st.rawUnit, scale)
+            st.copy(weightKg = if (st.rawUnit == "LEVEL") kgFor(raw, "LEVEL", scale) else kg, rawValue = raw)
+        })
+        recalcLevels(seId)
     }
 
     // ---------- Übungen im Training ----------
@@ -400,8 +472,8 @@ class TrainingRepository(
         val s = dao.sessionOnce(se.sessionId) ?: return@withTransaction
         val sets = dao.setsOf(se.id)
         val firstWork = sets.firstOrNull { !it.isWarmup }
-        val step = stepFor(s.studioId, se.exerciseId)
-        val kg = TrainingMath.roundTo((firstWork?.weightKg ?: 0.0) * 0.5, step)
+        val grid = gridFor(s.studioId, se.exerciseId)
+        val kg = grid.snap(TrainingMath.roundTo((firstWork?.weightKg ?: 0.0) * 0.5, grid.step))
         dao.upsertSets(sets.map { it.copy(idx = it.idx + 1) })
         dao.upsertSet(newSet(se, 0, 10, kg, warmup = true, scale = scaleFor(s.studioId, se.exerciseId)))
         syncPlanSetCount(se)
@@ -473,8 +545,9 @@ class TrainingRepository(
         val session = dao.sessionOnce(se.sessionId) ?: return
         val next = dao.setsOf(se.id).firstOrNull { it.idx > done.idx && !it.done && !it.isWarmup } ?: return
         if (next.userEdited) return
-        val step = stepFor(session.studioId, se.exerciseId)
-        val t = TrainingMath.suggestNextSet(SetPerf(done.reps, done.weightKg, done.rir), se.repMin, se.repMax, step)
+        val grid = gridFor(session.studioId, se.exerciseId)
+        val t0 = TrainingMath.suggestNextSet(SetPerf(done.reps, done.weightKg, done.rir), se.repMin, se.repMax, grid.step)
+        val t = if (t0.kg > 0) t0.copy(kg = grid.snap(t0.kg)) else t0
         val scale = scaleFor(session.studioId, se.exerciseId)
         val raw = rawFor(t.kg, next.rawUnit, scale)
         dao.upsertSet(next.copy(reps = t.reps, weightKg = if (next.rawUnit == "LEVEL") kgFor(raw, "LEVEL", scale) else t.kg, rawValue = raw))

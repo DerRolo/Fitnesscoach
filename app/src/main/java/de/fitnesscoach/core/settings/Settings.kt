@@ -43,6 +43,7 @@ enum class Feature(
     RIR_AUTO_ASK("f_rir_auto", false, SettingCategory.TRAINING, R.string.f_rir_auto, R.string.f_rir_auto_desc),
     SHOW_LBS("f_show_lbs", true, SettingCategory.TRAINING, R.string.f_show_lbs),
     SHOW_IMAGES("f_show_images", true, SettingCategory.TRAINING, R.string.f_show_images),
+    PHOTO_IMAGES("f_photo_images", false, SettingCategory.TRAINING, R.string.f_photo_images, R.string.f_photo_images_desc),
     KEEP_SCREEN_ON("f_keep_screen", false, SettingCategory.TRAINING, R.string.f_keep_screen, R.string.f_keep_screen_desc),
     AUTO_REST("f_auto_rest", true, SettingCategory.SOUND, R.string.f_auto_rest),
     VIBRATE_REST("f_vibrate", true, SettingCategory.SOUND, R.string.f_vibrate),

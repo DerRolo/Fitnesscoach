@@ -1,5 +1,18 @@
 package de.fitnesscoach.feature.workout
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.saveable.rememberSaveable
+import de.fitnesscoach.core.designsystem.SecondaryButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +86,7 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** Ebene 1 des Trainings: alle Übungen, sortierbar; ganz unten Pausieren/Beenden (SPEC 5.1, 5.5). */
+/** Ebene 1 des Trainings: alle Übungen, sortierbar; unten die hochziehbare Leiste Pausieren/Beenden (SPEC 5.1, 5.5). */
 @Composable
 fun WorkoutOverviewScreen(nav: NavHostController, sessionId: String) {
     val container = LocalContainer.current
@@ -89,9 +102,9 @@ fun WorkoutOverviewScreen(nav: NavHostController, sessionId: String) {
     KeepScreenOn(settings.on(Feature.KEEP_SCREEN_ON))
 
     var order by remember(st.items) { mutableStateOf(st.items) }
+    val favorites by container.repo.dao.favorites().collectAsStateWithLifecycle(initialValue = emptyList())
     var sheetFor by remember { mutableStateOf<SeUi?>(null) }
     var askFinish by remember { mutableStateOf(false) }
-    var askPause by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var askDiscard by remember { mutableStateOf(false) }
 
@@ -120,7 +133,12 @@ fun WorkoutOverviewScreen(nav: NavHostController, sessionId: String) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(session?.planName ?: "", onBack = { goHome() }) {
-            RestPill(order.firstOrNull { !it.done }?.se?.restSec ?: 90)
+            // läuft irgendwo eine Pause, zeigt die Pille die nächste ablaufende; sonst die erste offene Übung
+            val rest by container.restTimer.state.collectAsStateWithLifecycle()
+            val soon = rest.soonest
+            val first = order.firstOrNull { !it.done } ?: order.firstOrNull()
+            if (soon != null) RestPill(soon.key, soon.label, soon.totalSec)
+            else if (first != null) RestPill(first.se.id, first.exercise?.name(lang) ?: "", first.se.restSec)
             MoreButton { menu = true }
         }
         val t = ticker(1000)
@@ -158,16 +176,9 @@ fun WorkoutOverviewScreen(nav: NavHostController, sessionId: String) {
                         .padding(vertical = 14.dp, horizontal = 4.dp),
                 )
             }
-            item(key = "end") {
-                Spacer(Modifier.height(8.dp))
-                if (st.allDone) {
-                    PrimaryButton(stringResource(R.string.finish_training), icon = Icons.Filled.Flag) { askFinish = true }
-                } else {
-                    PrimaryButton(stringResource(R.string.pause_training), icon = Icons.Filled.Pause) { askPause = true }
-                }
-                Spacer(Modifier.height(24.dp))
-            }
+            item(key = "end") { Spacer(Modifier.height(16.dp)) }
         }
+        if (session != null) TrainingControlBar(vm, nav, sessionId, st.allDone)
     }
 
     sheetFor?.let { item ->
@@ -175,6 +186,11 @@ fun WorkoutOverviewScreen(nav: NavHostController, sessionId: String) {
             title = item.exercise?.name(lang) ?: "",
             actions = listOf(
                 SheetAction(stringResource(R.string.info), Icons.Filled.Info) { nav.navigate(Routes.info(item.se.exerciseId)) },
+                if (item.se.exerciseId in favorites) SheetAction(stringResource(R.string.favorite_remove), Icons.Filled.StarBorder) {
+                    scope.launch { container.repo.toggleFavorite(item.se.exerciseId, false) }
+                } else SheetAction(stringResource(R.string.favorite_add), Icons.Filled.Star) {
+                    scope.launch { container.repo.toggleFavorite(item.se.exerciseId, true) }
+                },
                 SheetAction(stringResource(R.string.swap), Icons.Filled.SwapHoriz) { nav.navigate(Routes.picker(PickerMode.SESSION_REPLACE, item.se.id)) },
                 SheetAction(stringResource(R.string.remove), Icons.Filled.Delete, danger = true) { removeWithUndo(item) },
             ),
@@ -203,13 +219,6 @@ fun WorkoutOverviewScreen(nav: NavHostController, sessionId: String) {
         confirm = stringResource(R.string.finish_training), dismiss = stringResource(R.string.cancel),
         onConfirm = { askFinish = false; finishNow() }, onDismiss = { askFinish = false },
     )
-    if (askPause) ConfirmDialog(
-        title = stringResource(R.string.finish_training_q), text = stringResource(R.string.not_all_done),
-        confirm = stringResource(R.string.pause_training), dismiss = stringResource(R.string.keep_training),
-        onConfirm = { askPause = false; scope.launch { vm.pause(); goHome() } },
-        onDismiss = { askPause = false },
-        extra = stringResource(R.string.finish_anyway) to { askPause = false; finishNow() },
-    )
     if (askDiscard) ConfirmDialog(
         title = stringResource(R.string.discard_training_q), text = stringResource(R.string.discard_training_text),
         confirm = stringResource(R.string.discard_training), dismiss = stringResource(R.string.cancel), danger = true,
@@ -227,3 +236,56 @@ fun KeepScreenOn(on: Boolean) {
     }
 }
 
+/**
+ * Hochziehbare Leiste ganz unten im Training: nach oben ziehen (oder antippen) zeigt
+ * „Training pausieren“ und „Training beenden“ – ohne erst zur Übersicht scrollen zu müssen.
+ */
+@Composable
+fun TrainingControlBar(vm: WorkoutViewModel, nav: NavHostController, sessionId: String, allDone: Boolean) {
+    val c = Fc.colors
+    val scope = rememberCoroutineScope()
+    var open by rememberSaveable { mutableStateOf(false) }
+    var askFinish by remember { mutableStateOf(false) }
+    var askNotDone by remember { mutableStateOf(false) }
+    val drag = rememberDraggableState { d -> if (d < -4f) open = true else if (d > 4f) open = false }
+    fun home() { nav.popBackStack(Routes.MAIN, false) }
+    fun finishNow() {
+        scope.launch {
+            vm.finish()
+            nav.navigate(Routes.summary(sessionId, fresh = true)) { popUpTo(Routes.MAIN) }
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(c.card)
+            .draggable(drag, Orientation.Vertical).animateContentSize().navigationBarsPadding(),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(c.accent).clickable { open = !open }.heightIn(min = 34.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp, stringResource(R.string.training_controls), tint = c.onAccent)
+        }
+        if (open) {
+            Row(Modifier.fillMaxWidth().padding(Dim.pad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryButton(stringResource(R.string.pause_training), Modifier.weight(1f), icon = Icons.Filled.Pause) {
+                    scope.launch { vm.pause(); home() }
+                }
+                PrimaryButton(stringResource(R.string.finish_training), Modifier.weight(1f), icon = Icons.Filled.Flag) {
+                    if (allDone) askFinish = true else askNotDone = true
+                }
+            }
+        }
+    }
+    if (askFinish) ConfirmDialog(
+        title = stringResource(R.string.finish_training_q), text = null,
+        confirm = stringResource(R.string.finish_training), dismiss = stringResource(R.string.cancel),
+        onConfirm = { askFinish = false; finishNow() }, onDismiss = { askFinish = false },
+    )
+    if (askNotDone) ConfirmDialog(
+        title = stringResource(R.string.not_all_done_title), text = stringResource(R.string.not_all_done),
+        confirm = stringResource(R.string.pause_training), dismiss = stringResource(R.string.keep_training),
+        onConfirm = { askNotDone = false; scope.launch { vm.pause(); home() } },
+        onDismiss = { askNotDone = false },
+        extra = stringResource(R.string.finish_anyway) to { askNotDone = false; finishNow() },
+    )
+}

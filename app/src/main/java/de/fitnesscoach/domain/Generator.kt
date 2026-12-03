@@ -12,6 +12,7 @@ data class ExerciseFacts(
     val category: String,
     val level: String?,
     val hasImages: Boolean,
+    val secondary: List<String> = emptyList(),
 )
 
 data class GenInput(
@@ -24,6 +25,8 @@ data class GenInput(
     val usage: Map<String, Int>,
     val learnedSecPerSet: Map<String, Double>,
     val favorites: Set<String> = emptySet(),
+    /** Muskel-Auswahl (Muskel → 1 wenig, 2 mittel, 3 viel). Leer = nach [type] planen. */
+    val focus: Map<String, Int> = emptyMap(),
 )
 
 data class GenItem(val exerciseId: String, val sets: Int, val repMin: Int, val repMax: Int, val restSec: Int)
@@ -51,8 +54,15 @@ object Generator {
         "Hack_Squat", "Close-Grip_Front_Lat_Pulldown", "Leverage_High_Row", "Leverage_Shoulder_Press", "Leverage_Chest_Press",
     )
 
+    /** Reihenfolge der Muskeln bei eigener Auswahl: wichtige Muskeln kommen öfter dran. */
+    fun focusOrder(focus: Map<String, Int>): List<String> {
+        val sorted = focus.entries.filter { it.value > 0 }.sortedByDescending { it.value }
+        return buildList { for (level in 1..3) sorted.forEach { if (it.value >= level) add(it.key) } }
+    }
+
     fun generate(input: GenInput, all: List<ExerciseFacts>): List<GenItem> {
-        val order = ORDER.getValue(input.type)
+        val focus = input.focus.filterValues { it > 0 }
+        val order = if (focus.isNotEmpty()) focusOrder(focus) else ORDER.getValue(input.type)
         val (repMin, repMax) = TrainingMath.repRange(input.goal)
         val pool = all.filter { e ->
             e.category in setOf("strength", "powerlifting") &&
@@ -75,15 +85,53 @@ object Generator {
                 if (e.mechanic == "compound") score += if (early || slot < order.size / 2) 8 else 0
                 if (e.mechanic == "isolation") score += if (slot >= order.size / 2) 6 else 0
                 if (e.level == "expert") score -= 8
+                if (focus.isNotEmpty()) {
+                    // Übungen, die mehrere gewählte Muskeln abdecken, bevorzugen; ungewählte Zielmuskeln abwerten
+                    e.primary.forEach { m -> score += focus[m]?.let { if (m != muscle) it * 6 else 0 } ?: -5 }
+                    e.secondary.forEach { m -> score += (focus[m] ?: 0) * 3 }
+                }
                 score
             }
             slot++
             if (best == null) { if (slot > order.size * 3) break else continue }
             used += best.id
             val rest = TrainingMath.defaultRest(input.goal, best.mechanic, best.equipment, best.category, best.primary)
-            val sets = if (input.goal == Goal.STRENGTH && best.mechanic == "compound" && chosen.size < 2) 4 else 3
+            val heavy = (input.goal == Goal.STRENGTH && best.mechanic == "compound" && chosen.size < 2) || (focus[muscle] ?: 0) >= 3 && best.mechanic == "compound"
+            val sets = if (heavy) 4 else 3
             chosen += GenItem(best.id, sets, repMin, repMax, rest)
         }
-        return chosen
+        val byId = pool.associateBy { it.id }
+        return arrange(chosen, byId, alternate = focus.isEmpty() && input.type == PlanType.FULL)
+    }
+
+    /**
+     * Sinnvolle Reihenfolge: Grundübungen zuerst, dann Isolation. Innerhalb davon am selben Gerät bleiben
+     * (z. B. Kabelzug → Kabelzug), damit man nicht ständig wechselt. Beim Ganzkörper-Training dagegen
+     * Muskelgruppen abwechseln (oben/unten), das Gerät zählt dort nur als Gleichstand-Regel.
+     */
+    fun arrange(items: List<GenItem>, facts: Map<String, ExerciseFacts>, alternate: Boolean): List<GenItem> {
+        if (items.size < 3) return items
+        val lower = setOf("quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors", "lower back")
+        fun f(g: GenItem) = facts[g.exerciseId]
+        fun phase(g: GenItem) = if (f(g)?.mechanic == "compound") 0 else 1
+        fun isLower(g: GenItem) = f(g)?.primary?.any { it in lower } == true
+        val rest = items.toMutableList()
+        val out = mutableListOf<GenItem>()
+        var cur = rest.minByOrNull { phase(it) * 100 + items.indexOf(it) }!!
+        while (true) {
+            out += cur; rest -= cur
+            if (rest.isEmpty()) break
+            val prev = cur
+            cur = rest.minByOrNull { g ->
+                var cost = phase(g) * 100 + items.indexOf(g)
+                val sameEq = f(g)?.equipment != null && f(g)?.equipment == f(prev)?.equipment
+                if (alternate) {
+                    if (isLower(g) == isLower(prev)) cost += 30
+                    if (sameEq) cost -= 2
+                } else if (sameEq) cost -= 40
+                cost
+            }!!
+        }
+        return out
     }
 }

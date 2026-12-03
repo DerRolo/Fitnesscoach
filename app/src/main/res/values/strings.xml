@@ -81,9 +81,9 @@
     <string name="f_auto_rest">Start rest timer automatically</string>
     <string name="f_keep_screen">Keep screen on</string>
     <string name="f_keep_screen_desc">The screen does not lock during a workout.</string>
-    <string name="f_rir_auto">Ask for reps in reserve</string>
-    <string name="f_rir_auto_desc">After each completed set the reps-in-reserve picker opens.</string>
-    <string name="f_rir_column">Reps-in-reserve column (RIR)</string>
+    <string name="f_rir_auto">Ask RIR when ticking a set</string>
+    <string name="f_rir_auto_desc">The RIR column is hidden; when you tick a set the app asks how many more reps you could have done.</string>
+    <string name="f_rir_column">RIR column (reps in reserve)</string>
     <string name="f_rir_column_desc">How many more reps could you have done (0–4)?</string>
     <string name="f_show_images">Exercise images in workout</string>
     <string name="f_show_lbs">Also show lbs</string>
@@ -371,6 +371,31 @@
     <string name="weekly_average">Weekly average</string>
     <string name="weight_hint">Hint</string>
     <string name="weight_steps">Weight steps</string>
+    <string name="f_photo_images">Photos instead of muscle figure</string>
+    <string name="f_photo_images_desc">Show exercise photos. Off = drawn figure with the trained muscles.</string>
+    <string name="notif_more_timers">+%1$d more timers running</string>
+    <string name="unlock_lower_first">Unlock the sets below first</string>
+    <string name="fill_set_first">Enter reps, weight and RIR first</string>
+    <string name="device">Machine</string>
+    <string name="device_explain">What this machine offers in this gym. Weight suggestions stick to its range and step.</string>
+    <string name="device_min">Min kg</string>
+    <string name="device_max">Max kg</string>
+    <string name="device_step">Step (kg)</string>
+    <string name="device_studio_default">Use this step for all “%1$s” in this gym</string>
+    <string name="device_has_levels">Machine uses levels</string>
+    <string name="device_levels_hint">The machine shows levels (1, 2, 3 …) instead of kg.</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="training_controls">Pause or finish workout</string>
+    <string name="not_all_done_title">Not everything done yet</string>
+    <string name="gen_muscles">Choose muscles yourself</string>
+    <string name="gen_muscles_hint">Instead of push, pull … tap the figure: 1× a little, 2× medium, 3× a lot, 4× off. Pinch to zoom.</string>
+    <string name="gen_tap_hint">Tap a muscle</string>
+    <string name="gen_custom_name">Custom selection</string>
+    <string name="focus_low">a little</string>
+    <string name="focus_mid">medium</string>
+    <string name="focus_high">a lot</string>
+    <string name="focus_off">off</string>
     <string-array name="cheers">
         <item>Nice, done!</item>
         <item>Great job!</item>

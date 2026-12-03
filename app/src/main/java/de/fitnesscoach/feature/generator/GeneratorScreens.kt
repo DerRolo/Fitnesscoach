@@ -1,6 +1,13 @@
 package de.fitnesscoach.feature.generator
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.alpha
+import de.fitnesscoach.core.designsystem.MuscleHeatMap
+import de.fitnesscoach.core.designsystem.MuscleRegions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,7 +79,15 @@ import de.fitnesscoach.feature.workout.WorkoutService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-private fun Exercise.facts() = ExerciseFacts(id, nameEn, mechanic, equipment, primary, category, level, images.isNotEmpty() || customImage != null)
+private fun Exercise.facts() = ExerciseFacts(id, nameEn, mechanic, equipment, primary, category, level, images.isNotEmpty() || customImage != null, secondary)
+
+/** Muskel-Auswahl als Text speichern (übersteht Drehen und „Neu mischen“). */
+private fun parseFocus(s: String): Map<String, Int> = s.split(';').mapNotNull { p ->
+    val kv = p.split('=')
+    if (kv.size == 2) kv[1].toIntOrNull()?.takeIf { it > 0 }?.let { kv[0] to it } else null
+}.toMap()
+
+private fun formatFocus(m: Map<String, Int>): String = m.entries.filter { it.value > 0 }.joinToString(";") { "${it.key}=${it.value}" }
 
 fun typeRes(t: PlanType): Int = when (t) {
     PlanType.PUSH -> R.string.type_push; PlanType.PULL -> R.string.type_pull; PlanType.LEGS -> R.string.type_legs
@@ -96,8 +111,23 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
     var learned by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
     var askName by remember { mutableStateOf<Boolean?>(null) } // false = speichern, true = speichern + starten
     var shuffle by remember { mutableIntStateOf(0) }
+    var useMuscles by rememberSaveable { mutableStateOf(false) }
+    var focusStr by rememberSaveable { mutableStateOf("") }
+    val focus = remember(focusStr) { parseFocus(focusStr) }
+    var lastRegion by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(type, minutesIdx, goalIdx, shuffle) {
+    /** Region antippen: wenig → mittel → viel → aus. */
+    fun tapRegion(r: String) {
+        val ms = MuscleRegions.muscles(r)
+        if (ms.isEmpty()) return
+        val next = ((ms.maxOf { focus[it] ?: 0 }) + 1) % 4
+        val m = focus.toMutableMap()
+        ms.forEach { if (next == 0) m.remove(it) else m[it] = next }
+        focusStr = formatFocus(m)
+        lastRegion = r
+    }
+
+    LaunchedEffect(type, minutesIdx, goalIdx, shuffle, useMuscles, focusStr) {
         val all = container.catalog.all.value
         val usage = container.repo.dao.exerciseUsage().first().associate { it.exerciseId to it.cnt }
         val favs = container.repo.dao.favorites().first().toSet()
@@ -107,7 +137,10 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
         // „Neu mischen“: zuletzt gewählte Übungen abwerten
         val penalty = if (shuffle > 0) result.map { it.exerciseId }.toSet() else emptySet()
         val facts = all.map { it.facts() }.filter { it.id !in penalty || shuffle == 0 }
-        val gen = Generator.generate(GenInput(PlanType.entries[type], minuteOptions[minutesIdx], goals[goalIdx], eq, usage, learned, favs), facts)
+        val gen = Generator.generate(
+            GenInput(PlanType.entries[type], minuteOptions[minutesIdx], goals[goalIdx], eq, usage, learned, favs, focus = if (useMuscles) focus else emptyMap()),
+            facts,
+        )
         result.clear(); result.addAll(gen)
     }
 
@@ -115,8 +148,55 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
         ScreenHeader(stringResource(R.string.generate_plan), onBack = { nav.popBackStack() })
         LockedLazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SectionTitle(stringResource(R.string.plan_type)) }
-            item { SegmentTabs(PlanType.entries.take(3).map { stringResource(typeRes(it)) }, if (type < 3) type else -1) { type = it } }
-            item { SegmentTabs(PlanType.entries.drop(3).map { stringResource(typeRes(it)) }, if (type >= 3) type - 3 else -1) { type = it + 3 } }
+            item {
+                Column(Modifier.alpha(if (useMuscles) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SegmentTabs(PlanType.entries.take(3).map { stringResource(typeRes(it)) }, if (type < 3 && !useMuscles) type else -1) { type = it; useMuscles = false }
+                    SegmentTabs(PlanType.entries.drop(3).map { stringResource(typeRes(it)) }, if (type >= 3 && !useMuscles) type - 3 else -1) { type = it + 3; useMuscles = false }
+                }
+            }
+            // eigene Muskel-Auswahl am Männchen (Haken = wird eingerechnet; Auswahl bleibt erhalten)
+            item {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(if (useMuscles) c.accent.copy(alpha = 0.18f) else c.card)
+                        .clickable { useMuscles = !useMuscles }.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(useMuscles, { useMuscles = it }, colors = CheckboxDefaults.colors(checkedColor = c.accent))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.gen_muscles), color = c.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text(stringResource(R.string.gen_muscles_hint), color = c.textDim, fontSize = 14.sp)
+                    }
+                }
+            }
+            if (useMuscles) {
+                item {
+                    val label = lastRegion?.let { r ->
+                        val ms = MuscleRegions.muscles(r)
+                        val lvl = ms.maxOfOrNull { focus[it] ?: 0 } ?: 0
+                        ms.map { Labels.muscle(it) }.distinct().joinToString(" / ") + " · " + stringResource(
+                            when (lvl) { 1 -> R.string.focus_low; 2 -> R.string.focus_mid; 3 -> R.string.focus_high; else -> R.string.focus_off }
+                        )
+                    } ?: stringResource(R.string.gen_tap_hint)
+                    Text(label, color = c.accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                }
+                item {
+                    val intensity = remember(focus) { focus.mapValues { (_, l) -> when (l) { 1 -> 0.35f; 2 -> 0.65f; else -> 1f } } }
+                    MuscleHeatMap(
+                        intensity, Modifier.fillMaxWidth().height(440.dp).clip(RoundedCornerShape(Dim.cardRadius)).background(c.card).padding(8.dp),
+                        zoomable = true, selectedRegion = lastRegion, onTapRegion = { tapRegion(it) },
+                    )
+                }
+                if (focus.isNotEmpty()) item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val parts = focus.entries.sortedByDescending { it.value }.map { (m, l) -> Labels.muscle(m) + " " + "●".repeat(l) }
+                        Text(
+                            parts.joinToString("  ·  "),
+                            color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { focusStr = ""; lastRegion = null }) { Text(stringResource(R.string.clear)) }
+                    }
+                }
+            }
             item { SectionTitle(stringResource(R.string.duration)) }
             item { SegmentTabs(minuteOptions.map { "$it'" }, minutesIdx) { minutesIdx = it } }
             item { SectionTitle(stringResource(R.string.goal)) }
@@ -147,7 +227,7 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
             }
         }
     }
-    val defaultName = stringResource(typeRes(PlanType.entries[type]))
+    val defaultName = if (useMuscles && focus.isNotEmpty()) stringResource(R.string.gen_custom_name) else stringResource(typeRes(PlanType.entries[type]))
     askName?.let { start ->
         TextInputDialog(stringResource(R.string.plan_name), defaultName, stringResource(R.string.save),
             onConfirm = { name ->

@@ -107,6 +107,7 @@ Weitere feste Regeln:
 | Lange drücken + ziehen | **Sortieren** (Reihenfolge ändern), mit Haptik beim Anheben und Ablegen |
 | „⋯“-Knopf am Element | **Aktionsmenü** (gleiches Menü wie Wischen rechts) |
 
+- **Ausnahme Satz-Tabelle im Übungs-Screen:** dort kein Wisch-Löschen – horizontales Wischen wechselt nur die Übung. Abgehakte Sätze sind gesperrt und werden von unten nach oben gelöst.
 - Wischgesten an Elementen werden nur ausgelöst, wenn die Bewegung **eindeutig horizontal** ist (Winkel < 30° zur Horizontalen, Mindestweg 48 dp).
 - Endgültig löschen (Datenbank, Studio, Plan, Training aus Historie) **nur über das Aktionsmenü mit Bestätigungsdialog**.
 

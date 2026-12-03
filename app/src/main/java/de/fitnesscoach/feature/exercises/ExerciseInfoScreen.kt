@@ -119,7 +119,7 @@ fun ExerciseInfoScreen(nav: NavHostController, exerciseId: String, startTab: Int
             }
             1 -> LockedLazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    ExerciseImage(ex, container.catalog, Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(Dim.cardRadius)), animate = true, contentScale = ContentScale.Fit)
+                    ExerciseImage(ex, container.catalog, Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(Dim.cardRadius)), animate = true, contentScale = ContentScale.Fit, forcePhoto = true)
                 }
                 val steps = ex.instructions(lang)
                 if (lang == "de" && ex.instructionsDe.isEmpty() && steps.isNotEmpty()) item {

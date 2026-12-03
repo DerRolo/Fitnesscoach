@@ -147,7 +147,7 @@ fun ActionChip(text: String?, icon: ImageVector, color: Color? = null, onClick: 
         Icon(icon, null, tint = color ?: c.textDim)
         if (text != null) {
             Spacer(Modifier.width(8.dp))
-            Text(text, color = color ?: c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, color = color ?: c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -166,12 +166,18 @@ fun SegmentTabs(labels: List<String>, selected: Int, modifier: Modifier = Modifi
     val c = Fc.colors
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.fieldRadius)).background(c.card).padding(4.dp)) {
         labels.forEachIndexed { i, l ->
+            // Breite nach Textlänge, damit lange Wörter nicht umbrechen
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(maxOf(4, l.length).toFloat()).clip(RoundedCornerShape(12.dp))
                     .background(if (i == selected) c.field else Color.Transparent)
-                    .clickable { onSelect(i) }.heightIn(min = 48.dp),
+                    .clickable { onSelect(i) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(l, color = if (i == selected) c.text else c.textDim, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+            ) {
+                Text(
+                    l, color = if (i == selected) c.text else c.textDim, fontSize = if (labels.size > 3) 15.sp else 17.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -238,28 +244,43 @@ fun SyncDot(state: SyncState, onClick: () -> Unit) {
 @Composable
 fun ConfirmDialog(title: String, text: String?, confirm: String, dismiss: String, danger: Boolean = false, onConfirm: () -> Unit, onDismiss: () -> Unit, extra: Pair<String, () -> Unit>? = null) {
     val c = Fc.colors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, fontWeight = FontWeight.Bold) },
-        text = { if (text != null) Text(text) },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
+    if (extra == null) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(title, fontWeight = FontWeight.Bold) },
+            text = { if (text != null) Text(text) },
+            confirmButton = {
                 Button(
                     onClick = onConfirm,
                     colors = ButtonDefaults.buttonColors(containerColor = if (danger) c.danger else c.accent, contentColor = if (danger) Color.White else c.onAccent),
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) { Text(confirm, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-                if (extra != null) {
-                    Spacer(Modifier.height(6.dp))
-                    Button(
-                        onClick = extra.second,
-                        colors = ButtonDefaults.buttonColors(containerColor = c.field, contentColor = c.text),
-                        modifier = Modifier.heightIn(min = 52.dp),
-                    ) { Text(extra.first, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
-                }
+            },
+            dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 52.dp)) { Text(dismiss, fontSize = 17.sp) } },
+            containerColor = c.card,
+        )
+        return
+    }
+    // Drei Möglichkeiten: Knöpfe untereinander in voller Breite (sonst verrutschen sie ineinander)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = { if (text != null) Text(text) },
+        confirmButton = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onConfirm,
+                    colors = ButtonDefaults.buttonColors(containerColor = if (danger) c.danger else c.accent, contentColor = if (danger) Color.White else c.onAccent),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) { Text(confirm, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                Button(
+                    onClick = extra.second,
+                    colors = ButtonDefaults.buttonColors(containerColor = c.field, contentColor = c.text),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) { Text(extra.first, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(dismiss, fontSize = 17.sp) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 52.dp)) { Text(dismiss, fontSize = 17.sp) } },
         containerColor = c.card,
     )
 }
