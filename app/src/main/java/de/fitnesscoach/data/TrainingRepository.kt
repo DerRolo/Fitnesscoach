@@ -746,7 +746,7 @@ class TrainingRepository(
     suspend fun deleteGoal(id: String) { dao.goal(id)?.let { dao.upsertGoal(it.copy(deleted = true, updatedAt = now())) } }
 
     /** Erreichte Ziele markieren (nach jedem Training). */
-    suspend fun markGoalsAchieved(best: (exerciseId: String, metric: String) -> Double?) {
+    suspend fun markGoalsAchieved(best: suspend (exerciseId: String, metric: String) -> Double?) {
         dao.allGoals().filter { !it.deleted && it.achievedAt == null }.forEach { g ->
             val v = best(g.exerciseId, g.metric) ?: return@forEach
             if (v >= g.targetKg - 1e-6) dao.upsertGoal(g.copy(achievedAt = now(), updatedAt = now()))
