@@ -85,6 +85,7 @@ Ziel: Vom App-Start bis „Training läuft“ in **1 Tap**, wenn Studio und näc
 - Pläne: Aktionsmenü „Archivieren“ → sofort weg aus der Übersicht, Leiste mit „Rückgängig“. Studios: „Studio archivieren“ mit Bestätigung.
 - Archiv-Seite (Studio-Menü → Archiv, Optionen → Archiv, letzte Pager-Karte): Pläne mit Studioname, darunter Studios. Antippen = zurückholen (Plan ans Ende seines Studios; ist das Studio archiviert, kommt es mit).
 - Archivierte Daten bleiben vollständig erhalten (Sync, Backup, Historie).
+- **Plan löschen (2.1):** Plan-Menü → „Löschen“ (rot, zuletzt) → Dialog „Endgültig löschen“ · „Nur archivieren“ · „Abbrechen“. Im Archiv: Mülleimer am Plan → Bestätigung. Gelöscht = Plan-Übungen entfernt, Plan bleibt nur als Markierung `deleted` (Sync holt ihn nicht zurück); erledigte Trainings bleiben in der Historie. Studios werden nur archiviert.
 
 ### 4.2 Trainingsplan
 - Felder: Name, Symbol/Bild, Studio, Reihenfolge der Übungen, pro Übung die **Plan-Übungs-Einstellungen**:
@@ -96,7 +97,7 @@ Ziel: Vom App-Start bis „Training läuft“ in **1 Tap**, wenn Studio und näc
   - Notiz zum Plan
 - Diese Einstellungen gehören **zur Übung in diesem Plan**. Dieselbe Übung in einem anderen Plan hat ihre eigenen Einstellungen. **[FEST]**
 - Änderungen während eines Trainings (Satzanzahl, Reihenfolge, hinzugefügte/entfernte/ersetzte Übungen, Pause, Wdh.-Bereich, Einheit) werden **sofort automatisch in den Plan übernommen** und gelten beim nächsten Mal. **[FEST]**
-- Aktionsmenü Plan: Umbenennen · Ziel · **Ausrüstung** · Kopieren · In anderes Studio kopieren · Plan teilen · **Archivieren** (mit „Rückgängig“).
+- Aktionsmenü Plan: Umbenennen · Ziel · **Ausrüstung** · Kopieren · In anderes Studio kopieren · Plan teilen · **Archivieren** (mit „Rückgängig“) · **Löschen** (Dialog: endgültig oder archivieren).
 
 ### 4.3 Trainingswoche (Zyklus) **[FEST]**
 **Umschalter „Woche je Studio“ / „Alle Studios zusammen“** (unter dem Wochentitel, sobald es mehr als ein Studio gibt; auch in Optionen):

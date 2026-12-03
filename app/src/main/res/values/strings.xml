@@ -559,6 +559,10 @@
     <string name="github_need_token">Token missing</string>
     <string name="github_checking">Checking connection …</string>
     <string name="connect">Connect</string>
+    <string name="delete_or_archive_text">Delete removes the plan for good. Archive only hides it – you can bring it back any time. Finished workouts stay in your history either way.</string>
+    <string name="delete_plan_forever_text">The plan is removed for good. Finished workouts stay in your history.</string>
+    <string name="delete_forever">Delete for good</string>
+    <string name="archive_instead">Archive instead</string>
     <string-array name="cheers">
         <item>Nice, done!</item>
         <item>Great job!</item>

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Unarchive
@@ -23,6 +24,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +65,7 @@ fun ArchiveScreen(nav: NavHostController) {
     val allStudios by dao.studios().collectAsStateWithLifecycle(initialValue = emptyList())
     val names = (allStudios + studios).associate { it.id to it.name }
     val restoredText = stringResource(R.string.restored)
+    var deleteId by remember { mutableStateOf<de.fitnesscoach.data.db.PlanEntity?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.archive_title), onBack = { nav.popBackStack() })
@@ -68,7 +73,7 @@ fun ArchiveScreen(nav: NavHostController) {
             if (plans.isEmpty() && studios.isEmpty()) item { Text(stringResource(R.string.archive_empty), color = c.textDim, fontSize = 17.sp) }
             if (plans.isNotEmpty()) item { SectionTitle(stringResource(R.string.plans)) }
             items(plans, key = { "p_" + it.id }) { p ->
-                ArchiveRow(Icons.AutoMirrored.Filled.ListAlt, p.name, names[p.studioId]) {
+                ArchiveRow(Icons.AutoMirrored.Filled.ListAlt, p.name, names[p.studioId], onDelete = { deleteId = p }) {
                     scope.launch {
                         container.repo.restorePlan(p.id)
                         snackbar.showSnackbar(restoredText.format(p.name))
@@ -87,10 +92,18 @@ fun ArchiveScreen(nav: NavHostController) {
             }
         }
     }
+    deleteId?.let { p ->
+        de.fitnesscoach.core.designsystem.ConfirmDialog(
+            title = stringResource(R.string.delete_plan_q, p.name), text = stringResource(R.string.delete_plan_forever_text),
+            confirm = stringResource(R.string.delete_forever), dismiss = stringResource(R.string.cancel), danger = true,
+            onConfirm = { deleteId = null; scope.launch { container.repo.deletePlan(p.id) } },
+            onDismiss = { deleteId = null },
+        )
+    }
 }
 
 @Composable
-private fun ArchiveRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, onRestore: () -> Unit) {
+private fun ArchiveRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, onDelete: (() -> Unit)? = null, onRestore: () -> Unit) {
     val c = Fc.colors
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card).clickable(onClick = onRestore)
@@ -103,6 +116,11 @@ private fun ArchiveRow(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
             title + (sub?.let { "  ·  $it" } ?: ""), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
+        if (onDelete != null) {
+            androidx.compose.material3.IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Delete, stringResource(R.string.delete), tint = c.danger, modifier = Modifier.size(26.dp))
+            }
+        }
         Icon(Icons.Filled.Unarchive, stringResource(R.string.restore_from_archive), tint = c.accent, modifier = Modifier.size(28.dp))
     }
 }

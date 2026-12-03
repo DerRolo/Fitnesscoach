@@ -154,6 +154,16 @@ class TrainingRepository(
         dao.upsertPlan(p.copy(archived = true, updatedAt = now()))
     }
 
+    /**
+     * Plan endgültig löschen: Plan-Übungen weg, der Plan bleibt nur als Lösch-Markierung (für den Sync).
+     * Abgeschlossene Trainings bleiben in der Historie (mit Planname).
+     */
+    suspend fun deletePlan(id: String) = db.withTransaction {
+        val p = dao.plan(id) ?: return@withTransaction
+        dao.deletePlanExercisesOfPlan(id)
+        dao.upsertPlan(p.copy(archived = true, deleted = true, updatedAt = now()))
+    }
+
     /** Plan aus dem Archiv zurückholen – ans Ende des Studios; ist das Studio archiviert, kommt es mit zurück. */
     suspend fun restorePlan(id: String) {
         val p = dao.plan(id) ?: return

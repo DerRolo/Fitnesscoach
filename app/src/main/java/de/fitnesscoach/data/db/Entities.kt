@@ -39,6 +39,8 @@ data class PlanEntity(
     val updatedAt: Long,
     /** eigene Ausrüstung des Plans (Komma-getrennt); leer = wie Studio */
     @ColumnInfo(defaultValue = "") val equipment: String = "",
+    /** endgültig gelöscht (bleibt als Markierung, damit der Sync ihn nicht zurückholt) */
+    @ColumnInfo(defaultValue = "0") val deleted: Boolean = false,
 )
 
 @Entity(tableName = "plan_exercise", indices = [Index("planId")])

@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BodyweightEntity::class, DeviceScaleEntity::class, FavoriteEntity::class,
         GoalEntity::class, MeasurementEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -76,10 +76,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 2.0 → 2.1: Pläne endgültig löschen (Markierung statt Zeile, wegen Sync). */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `plan` ADD COLUMN `deleted` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "fitnesscoach.db")
                 // Migrationen sind Pflicht (AI_RULES §2) – niemals destructive fallback.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }

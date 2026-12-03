@@ -618,6 +618,7 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
     var rename by remember { mutableStateOf(false) }
     var copy by remember { mutableStateOf(false) }
     var copyTo by remember { mutableStateOf(false) }
+    var delete by remember { mutableStateOf(false) }
     var goal by remember { mutableStateOf(false) }
     var equipment by remember { mutableStateOf<Set<String>?>(null) }
     var sheet by remember { mutableStateOf(true) }
@@ -630,6 +631,15 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
     var eqLoading by remember { mutableStateOf(false) }
     val archivedText = stringResource(R.string.plan_archived, ui.plan.name)
     val undoText = stringResource(R.string.undo)
+    // Archivieren ist nicht endgültig → kein Dialog, nur „Rückgängig“
+    val archive: () -> Unit = {
+        vm.archivePlan(ui.plan.id)
+        scope.launch {
+            if (snackbar.showSnackbar(archivedText, undoText, duration = androidx.compose.material3.SnackbarDuration.Short) ==
+                androidx.compose.material3.SnackbarResult.ActionPerformed
+            ) container.repo.restorePlan(ui.plan.id)
+        }
+    }
     if (sheet) {
         ActionSheet(
             title = ui.plan.name,
@@ -645,15 +655,8 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
                 SheetAction(stringResource(R.string.share_plan), Icons.Filled.Share) {
                     scope.launch { container.share.shareIntent(ui.plan.id)?.let { runCatching { context.startActivity(it) } } }
                 },
-                SheetAction(stringResource(R.string.archive), Icons.Filled.Inventory2) {
-                    // Archivieren ist nicht endgültig → kein Dialog, nur „Rückgängig“
-                    vm.archivePlan(ui.plan.id)
-                    scope.launch {
-                        if (snackbar.showSnackbar(archivedText, undoText, duration = androidx.compose.material3.SnackbarDuration.Short) ==
-                            androidx.compose.material3.SnackbarResult.ActionPerformed
-                        ) container.repo.restorePlan(ui.plan.id)
-                    }
-                },
+                SheetAction(stringResource(R.string.archive), Icons.Filled.Inventory2) { archive() },
+                SheetAction(stringResource(R.string.delete), Icons.Filled.Delete, danger = true) { delete = true },
             ),
             onDismiss = { sheet = false },
         )
@@ -667,6 +670,14 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
             } else null,
         )
     }
+    // Löschen: endgültig oder doch nur archivieren
+    if (delete) ConfirmDialog(
+        title = stringResource(R.string.delete_plan_q, ui.plan.name), text = stringResource(R.string.delete_or_archive_text),
+        confirm = stringResource(R.string.delete_forever), dismiss = stringResource(R.string.cancel), danger = true,
+        onConfirm = { scope.launch { container.repo.deletePlan(ui.plan.id) }; onDone() },
+        onDismiss = onDone,
+        extra = stringResource(R.string.archive_instead) to { archive(); onDone() },
+    )
     if (rename) TextInputDialog(stringResource(R.string.rename), ui.plan.name, stringResource(R.string.save),
         onConfirm = { vm.renamePlan(ui.plan.id, it); onDone() }, onDismiss = onDone)
     if (copy) TextInputDialog(stringResource(R.string.copy), ui.plan.name + copySuffix, stringResource(R.string.copy),
@@ -685,7 +696,7 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
         actions = Goal.entries.map { g -> SheetAction(stringResource(goalRes(g.name)), Icons.Filled.Flag) { vm.setPlanGoal(ui.plan.id, g); onDone() } },
         onDismiss = onDone,
     )
-    if (!sheet && !rename && !copy && !copyTo && !goal && equipment == null && !eqLoading) onDone()
+    if (!sheet && !rename && !copy && !copyTo && !goal && !delete && equipment == null && !eqLoading) onDone()
 }
 
 fun goalRes(goal: String): Int = when (goal) {

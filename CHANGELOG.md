@@ -3,6 +3,13 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.1] – 2026-12-03
+### Neu
+- Pläne endgültig löschen: Plan-Menü → „Löschen“ fragt „Endgültig löschen“ oder „Nur archivieren“. Im Archiv lassen sich Pläne ebenfalls löschen (Mülleimer). Erledigte Trainings bleiben in der Historie.
+
+### Intern
+- Datenbank Version 6 (Migration 5 → 6: Spalte `deleted` am Plan). Gelöschte Pläne bleiben als Markierung ohne Übungen, damit der Sync sie nicht zurückholt.
+
 ## [2.0] – 2026-12-03
 ### Neu
 - Ausrüstung als Filter: Beim Anlegen eines Studios fragt die App „Welche Geräte gibt es hier?“ – einfach antippen. Generator, „Plan anpassen“ und die Übungssuche nehmen nur passende Übungen; in der Suche ist der Filter „Ausrüstung“ schon gesetzt und lässt sich ändern.

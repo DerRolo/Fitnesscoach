@@ -558,6 +558,10 @@
     <string name="github_need_token">Token fehlt</string>
     <string name="github_checking">Verbindung wird geprüft …</string>
     <string name="connect">Verbinden</string>
+    <string name="delete_or_archive_text">Endgültig löschen entfernt den Plan für immer. Archivieren blendet ihn nur aus – du kannst ihn jederzeit zurückholen. Erledigte Trainings bleiben in beiden Fällen in der Historie.</string>
+    <string name="delete_plan_forever_text">Der Plan wird für immer entfernt. Erledigte Trainings bleiben in der Historie.</string>
+    <string name="delete_forever">Endgültig löschen</string>
+    <string name="archive_instead">Nur archivieren</string>
     <string-array name="cheers">
         <item>Sauber, geschafft!</item>
         <item>Stark gemacht!</item>

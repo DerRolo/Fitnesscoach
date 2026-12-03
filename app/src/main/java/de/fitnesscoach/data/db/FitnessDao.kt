@@ -299,7 +299,7 @@ interface FitnessDao {
 
     // ---------- Archiv ----------
     @Query("SELECT * FROM studio WHERE archived = 1 ORDER BY name") fun archivedStudios(): Flow<List<StudioEntity>>
-    @Query("SELECT * FROM plan WHERE archived = 1 ORDER BY updatedAt DESC") fun archivedPlans(): Flow<List<PlanEntity>>
+    @Query("SELECT * FROM plan WHERE archived = 1 AND deleted = 0 ORDER BY updatedAt DESC") fun archivedPlans(): Flow<List<PlanEntity>>
 
     // ---------- Ziele ----------
     @Query("SELECT * FROM goal WHERE deleted = 0 ORDER BY createdAt") fun goals(): Flow<List<GoalEntity>>
