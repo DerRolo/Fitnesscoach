@@ -174,10 +174,10 @@
     <string name="rep_range_short">Rep range</string>
     <string name="repo_hint">Repository (owner/name)</string>
     <string name="repo_network">No connection</string>
-    <string name="repo_not_found">Repository not found</string>
+    <string name="repo_not_found">Repository not found – check the names and that the token has access to exactly this repo.</string>
     <string name="repo_not_private">Repository is not private!</string>
     <string name="repo_ok">Connection ok – private repository</string>
-    <string name="repo_unauthorized">Token invalid or without access</string>
+    <string name="repo_unauthorized">Token invalid, expired or without permission (Contents: read and write).</string>
     <string name="reps_max">Reps max</string>
     <string name="reps_min">Reps min</string>
     <string name="reps_short">Reps</string>
@@ -550,6 +550,15 @@
     <string name="update_err_blocked">Android blocked the installation (e.g. Play Protect). Please allow it there.</string>
     <string name="update_err_failed">The installation failed.</string>
     <string name="update_open_github">Open GitHub</string>
+    <string name="github_repo_short">Your data goes into a private repository on your GitHub. Create the repo on GitHub first (private, empty is fine).</string>
+    <string name="github_user">GitHub username</string>
+    <string name="github_repo_name">Name of the private repo</string>
+    <string name="github_create_token">Create token on GitHub (only this repo, Contents: read and write)</string>
+    <string name="github_need_user">Username missing</string>
+    <string name="github_need_repo">Repo name missing</string>
+    <string name="github_need_token">Token missing</string>
+    <string name="github_checking">Checking connection …</string>
+    <string name="connect">Connect</string>
     <string-array name="cheers">
         <item>Nice, done!</item>
         <item>Great job!</item>

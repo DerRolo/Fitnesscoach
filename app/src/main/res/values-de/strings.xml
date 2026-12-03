@@ -173,10 +173,10 @@
     <string name="rep_range_short">Wdh.-Bereich</string>
     <string name="repo_hint">Repository (besitzer/name)</string>
     <string name="repo_network">Keine Verbindung</string>
-    <string name="repo_not_found">Repository nicht gefunden</string>
+    <string name="repo_not_found">Repository nicht gefunden – Namen prüfen und ob der Token Zugriff auf genau dieses Repo hat.</string>
     <string name="repo_not_private">Repository ist nicht privat!</string>
     <string name="repo_ok">Verbindung ok – privates Repository</string>
-    <string name="repo_unauthorized">Token ungültig oder ohne Zugriff</string>
+    <string name="repo_unauthorized">Token ungültig, abgelaufen oder ohne Rechte (Contents: Read and write).</string>
     <string name="reps_max">Wdh. bis</string>
     <string name="reps_min">Wdh. von</string>
     <string name="reps_short">Wdh.</string>
@@ -549,6 +549,15 @@
     <string name="update_err_blocked">Android hat die Installation blockiert (z. B. Play Protect). Bitte dort erlauben.</string>
     <string name="update_err_failed">Die Installation ist fehlgeschlagen.</string>
     <string name="update_open_github">GitHub öffnen</string>
+    <string name="github_repo_short">Deine Daten landen in einem privaten Repository auf deinem GitHub. Das Repo vorher auf GitHub anlegen (Private, leer reicht).</string>
+    <string name="github_user">GitHub-Benutzername</string>
+    <string name="github_repo_name">Name des privaten Repos</string>
+    <string name="github_create_token">Token auf GitHub erstellen (nur dieses Repo, Contents: Read and write)</string>
+    <string name="github_need_user">Benutzername fehlt</string>
+    <string name="github_need_repo">Repo-Name fehlt</string>
+    <string name="github_need_token">Token fehlt</string>
+    <string name="github_checking">Verbindung wird geprüft …</string>
+    <string name="connect">Verbinden</string>
     <string-array name="cheers">
         <item>Sauber, geschafft!</item>
         <item>Stark gemacht!</item>

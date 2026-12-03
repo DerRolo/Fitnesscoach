@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -315,7 +316,10 @@ private fun NavRow(title: String, subtitle: String?, icon: ImageVector? = null, 
     }
 }
 
-/** GitHub-Daten-Repo verbinden (Fine-grained Token). Sync selbst folgt mit 1.1. */
+/**
+ * GitHub-Daten-Repo verbinden: Benutzername + Repository-Name + Fine-grained Token.
+ * „Verbinden“ prüft zuerst und speichert nur, wenn das private Repo erreichbar ist.
+ */
 @Composable
 fun RepoDialog(onDismiss: () -> Unit) {
     val c = Fc.colors
@@ -323,51 +327,76 @@ fun RepoDialog(onDismiss: () -> Unit) {
     val settings = LocalSettings.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var repo by remember { mutableStateOf(settings.dataRepo) }
+    val (oldOwner, oldName) = settings.dataRepo.split('/', limit = 2).let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "") }
+    var owner by remember { mutableStateOf(oldOwner) }
+    var name by remember { mutableStateOf(oldName.ifBlank { DEFAULT_DATA_REPO }) }
     var token by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<RepoCheck?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // „besitzer/name“ ins erste Feld getippt → automatisch aufteilen
+    val o = owner.substringBefore('/').trim().removePrefix("@")
+    val n = (if (owner.contains('/')) owner.substringAfter('/') else name).trim().removeSuffix(".git")
+    val hasToken = token.isNotBlank() || container.tokens.token != null
+    val ready = o.isNotEmpty() && n.isNotEmpty() && hasToken && !busy
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = c.card,
         title = { Text(stringResource(R.string.github_repo), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.github_repo_explain), color = c.textDim, fontSize = 14.sp)
-                OutlinedTextField(repo, { repo = it.trim() }, label = { Text(stringResource(R.string.repo_hint)) }, singleLine = true)
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.github_repo_short), color = c.textDim, fontSize = 14.sp)
+                OutlinedTextField(owner, { owner = it.trim(); result = null }, label = { Text(stringResource(R.string.github_user)) }, singleLine = true)
+                if (!owner.contains('/')) OutlinedTextField(name, { name = it.trim(); result = null }, label = { Text(stringResource(R.string.github_repo_name)) }, singleLine = true)
                 OutlinedTextField(
-                    token, { token = it.trim() }, label = { Text(stringResource(R.string.token_hint, container.tokens.masked())) },
+                    token, { token = it.trim(); result = null }, label = { Text(stringResource(R.string.token_hint, container.tokens.masked())) },
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 )
-                result?.let { r -> Text(repoCheckText(context, r), color = if (r == RepoCheck.OK) c.positive else c.danger, fontWeight = FontWeight.Bold) }
-                Row {
-                    TextButton(enabled = !busy && repo.contains('/'), onClick = {
-                        busy = true
-                        scope.launch {
-                            val t = token.ifBlank { container.tokens.token.orEmpty() }
-                            result = container.github.checkRepo(repo, t)
-                            busy = false
-                        }
-                    }) { Text(stringResource(R.string.test_connection)) }
-                    Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = {
-                        scope.launch { container.settings.setDataRepo(""); container.tokens.token = null; container.sync.setRepo(""); onDismiss() }
-                    }) { Text(stringResource(R.string.disconnect), color = c.danger) }
+                TextButton(onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/settings/personal-access-tokens/new"))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }) { Text(stringResource(R.string.github_create_token)) }
+                // fehlt etwas, steht hier warum „Verbinden“ grau ist
+                val missing = when {
+                    o.isEmpty() -> R.string.github_need_user
+                    n.isEmpty() -> R.string.github_need_repo
+                    !hasToken -> R.string.github_need_token
+                    else -> null
                 }
+                if (missing != null && result == null) Text(stringResource(missing), color = c.textDim, fontSize = 14.sp)
+                if (busy) Text(stringResource(R.string.github_checking), color = c.textDim)
+                result?.let { r -> Text(repoCheckText(context, r), color = if (r == RepoCheck.OK) c.positive else c.danger, fontWeight = FontWeight.Bold) }
+                if (settings.dataRepo.isNotBlank()) TextButton(onClick = {
+                    scope.launch { container.settings.setDataRepo(""); container.tokens.token = null; container.sync.setRepo(""); onDismiss() }
+                }) { Text(stringResource(R.string.disconnect), color = c.danger) }
             }
         },
         confirmButton = {
-            Button(enabled = repo.contains('/'), onClick = {
+            Button(enabled = ready, onClick = {
+                busy = true; result = null
                 scope.launch {
-                    container.settings.setDataRepo(repo)
-                    if (token.isNotBlank()) container.tokens.token = token
-                    container.sync.setRepo(repo)
-                    onDismiss()
+                    val repo = "$o/$n"
+                    val t = token.ifBlank { container.tokens.token.orEmpty() }
+                    val r = container.github.checkRepo(repo, t)
+                    busy = false
+                    result = r
+                    if (r == RepoCheck.OK) {
+                        container.settings.setDataRepo(repo)
+                        if (token.isNotBlank()) container.tokens.token = token
+                        container.sync.setRepo(repo)
+                        onDismiss()
+                    }
                 }
-            }) { Text(stringResource(R.string.save)) }
+            }) { Text(stringResource(R.string.connect)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** Vorschlag für den Namen des privaten Daten-Repos. */
+const val DEFAULT_DATA_REPO = "fitnesscoach-daten"
 
 fun repoCheckText(context: Context, r: RepoCheck): String = context.getString(
     when (r) {
