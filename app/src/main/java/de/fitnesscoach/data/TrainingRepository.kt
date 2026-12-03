@@ -88,7 +88,8 @@ class TrainingRepository(
     }
 
     suspend fun restoreStudio(id: String) {
-        updateStudio(id) { it.copy(archived = false, sortOrder = dao.studiosOnce().size) }
+        val order = dao.studiosOnce().size
+        updateStudio(id) { it.copy(archived = false, sortOrder = order) }
         ensureCycle(id)
         settings.setActiveStudio(id)
     }
