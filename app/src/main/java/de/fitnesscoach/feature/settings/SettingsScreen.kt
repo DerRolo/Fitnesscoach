@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -54,6 +64,7 @@ import de.fitnesscoach.R
 import de.fitnesscoach.core.designsystem.Dim
 import de.fitnesscoach.core.designsystem.Fc
 import de.fitnesscoach.core.designsystem.SecondaryButton
+import de.fitnesscoach.core.designsystem.ScreenHeader
 import de.fitnesscoach.core.designsystem.SectionTitle
 import de.fitnesscoach.core.designsystem.SegmentTabs
 import de.fitnesscoach.core.settings.Feature
@@ -69,9 +80,43 @@ import de.fitnesscoach.feature.nav.Routes
 import de.fitnesscoach.feature.update.UpdateState
 import kotlinx.coroutines.launch
 
-/** Optionen-Reiter – Schalter werden aus der Feature-Registry erzeugt (AI_RULES §5). */
+/** Bereiche der Optionen – jeder eine eigene Unterseite (AI_RULES §5). */
+enum class SettingsSection(val key: String, @androidx.annotation.StringRes val title: Int, @androidx.annotation.StringRes val sub: Int, val icon: ImageVector) {
+    GENERAL("general", R.string.settings_general, R.string.settings_general_sub, Icons.Filled.Palette),
+    TRAINING("training", R.string.settings_cat_training, R.string.settings_training_sub, Icons.Filled.FitnessCenter),
+    SOUND("sound", R.string.settings_cat_sound, R.string.settings_sound_sub, Icons.Filled.Timer),
+    SUGGESTIONS("suggestions", R.string.settings_cat_suggestions, R.string.settings_suggestions_sub, Icons.Filled.Lightbulb),
+    DATA("data", R.string.settings_data, R.string.settings_data_sub, Icons.Filled.CloudSync),
+    UPDATES("updates", R.string.settings_updates_info, R.string.settings_updates_sub, Icons.Filled.SystemUpdate),
+}
+
+/** Optionen-Reiter: kurze Übersicht, Details auf Unterseiten. */
 @Composable
 fun SettingsScreen(nav: NavHostController) {
+    val c = Fc.colors
+    LockedLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text(stringResource(R.string.tab_settings), style = androidx.compose.material3.MaterialTheme.typography.headlineMedium, color = c.text) }
+        SettingsSection.entries.take(4).forEach { sec ->
+            item { NavRow(stringResource(sec.title), stringResource(sec.sub), sec.icon) { nav.navigate(Routes.settingsSection(sec.key)) } }
+        }
+        item { NavRow(stringResource(R.string.health_connect), stringResource(R.string.hc_row_sub), Icons.Filled.MonitorHeart) { nav.navigate(Routes.HEALTH) } }
+        item { NavRow(stringResource(SettingsSection.DATA.title), stringResource(SettingsSection.DATA.sub), SettingsSection.DATA.icon) { nav.navigate(Routes.settingsSection(SettingsSection.DATA.key)) } }
+        item { NavRow(stringResource(R.string.archive_title), stringResource(R.string.archive_sub), Icons.Filled.Inventory2) { nav.navigate(Routes.ARCHIVE) } }
+        item { NavRow(stringResource(SettingsSection.UPDATES.title), stringResource(SettingsSection.UPDATES.sub), SettingsSection.UPDATES.icon) { nav.navigate(Routes.settingsSection(SettingsSection.UPDATES.key)) } }
+        item {
+            Text(
+                stringResource(R.string.version_x, BuildConfig.VERSION_NAME), color = c.textDim, fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Eine Unterseite der Optionen. */
+@Composable
+fun SettingsSectionScreen(nav: NavHostController, key: String) {
+    val sec = SettingsSection.entries.firstOrNull { it.key == key } ?: SettingsSection.GENERAL
     val c = Fc.colors
     val container = LocalContainer.current
     val settings = LocalSettings.current
@@ -82,162 +127,186 @@ fun SettingsScreen(nav: NavHostController) {
     val noUpdate = stringResource(R.string.no_update)
     val updateDisabled = stringResource(R.string.update_disabled)
 
-    LockedLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text(stringResource(R.string.tab_settings), style = androidx.compose.material3.MaterialTheme.typography.headlineMedium, color = c.text) }
-
-        item { SectionTitle(stringResource(R.string.language)) }
-        item {
-            SegmentTabs(listOf("Deutsch", "English"), if (settings.language == "de") 0 else 1) { i ->
-                val lang = if (i == 0) "de" else "en"
-                scope.launch {
-                    container.settings.setLanguage(lang)
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))
-                }
-            }
-        }
-        item { SectionTitle(stringResource(R.string.appearance)) }
-        item {
-            val modes = listOf(ThemeMode.SYSTEM, ThemeMode.DARK, ThemeMode.LIGHT)
-            SegmentTabs(
-                listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_dark), stringResource(R.string.theme_light)),
-                modes.indexOf(settings.theme),
-            ) { i -> scope.launch { container.settings.setTheme(modes[i]) } }
-        }
-
-        SettingCategory.entries.filter { !it.ownScreen }.forEach { cat ->
-            item { SectionTitle(stringResource(cat.title)) }
-            item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card)) {
-                    Feature.entries.filter { it.category == cat }.forEach { f ->
-                        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(f.title), color = c.text, fontSize = 18.sp)
-                                f.desc?.let { Text(stringResource(it), color = c.textDim, fontSize = 14.sp) }
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(stringResource(sec.title), onBack = { nav.popBackStack() })
+        LockedLazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            when (sec) {
+                SettingsSection.GENERAL -> {
+                    item { SectionTitle(stringResource(R.string.language)) }
+                    item {
+                        SegmentTabs(listOf("Deutsch", "English"), if (settings.language == "de") 0 else 1) { i ->
+                            val lang = if (i == 0) "de" else "en"
+                            scope.launch {
+                                container.settings.setLanguage(lang)
+                                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))
                             }
-                            Switch(
-                                checked = settings.on(f), onCheckedChange = { v ->
-                                    scope.launch {
-                                        container.settings.setFeature(f, v)
-                                        val now = container.settings.current()
-                                        container.sync.applySettings()
-                                        de.fitnesscoach.feature.reminder.ReminderWorker.schedule(context, now)
-                                    }
-                                },
-                                colors = SwitchDefaults.colors(checkedTrackColor = c.accent),
-                            )
                         }
                     }
-                    Level.entries.filter { it.category == cat }.forEach { l ->
-                        var v by remember(settings.level(l)) { mutableFloatStateOf(settings.level(l).toFloat()) }
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            Row {
-                                Text(stringResource(l.title), color = c.text, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                                Text("${v.toInt()}${l.suffix}", color = c.textDim)
+                    item { SectionTitle(stringResource(R.string.appearance)) }
+                    item {
+                        val modes = listOf(ThemeMode.SYSTEM, ThemeMode.DARK, ThemeMode.LIGHT)
+                        SegmentTabs(
+                            listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_dark), stringResource(R.string.theme_light)),
+                            modes.indexOf(settings.theme),
+                        ) { i -> scope.launch { container.settings.setTheme(modes[i]) } }
+                    }
+                    item { SectionTitle(stringResource(R.string.background)) }
+                    item { BackgroundPicker() }
+                }
+                SettingsSection.TRAINING -> item { FeatureCard(SettingCategory.TRAINING) }
+                SettingsSection.SOUND -> item { FeatureCard(SettingCategory.SOUND) }
+                SettingsSection.SUGGESTIONS -> item { FeatureCard(SettingCategory.SUGGESTIONS) }
+                SettingsSection.DATA -> {
+                    item { SectionTitle(stringResource(R.string.github_repo)) }
+                    item {
+                        NavRow(
+                            stringResource(R.string.github_repo),
+                            if (settings.dataRepo.isBlank()) stringResource(R.string.local_only) else settings.dataRepo + "  " + container.tokens.masked(),
+                        ) { repoDialog = true }
+                    }
+                    if (settings.dataRepo.isNotBlank()) item {
+                        val sync by container.sync.ui.collectAsStateWithLifecycle()
+                        NavRow(
+                            stringResource(R.string.sync_now),
+                            when {
+                                sync.state == de.fitnesscoach.core.designsystem.SyncState.SYNCING -> stringResource(R.string.syncing)
+                                sync.message.isNotBlank() && sync.state != de.fitnesscoach.core.designsystem.SyncState.OK -> sync.message
+                                sync.lastOk > 0 -> stringResource(R.string.last_sync, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(sync.lastOk)))
+                                else -> stringResource(R.string.never_synced)
+                            },
+                        ) { container.sync.schedule(0) }
+                    }
+                    item { FeatureCard(SettingCategory.DATA) }
+                    item { BackupSection() }
+                    item { SectionTitle(stringResource(R.string.exercise_images)) }
+                    item {
+                        val infos by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(ImageDownloadWorker.WORK_NAME) }
+                            .collectAsStateWithLifecycle(initialValue = emptyList())
+                        val running = infos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
+                        val p = infos.firstOrNull()?.progress
+                        val done = p?.getInt(ImageDownloadWorker.KEY_DONE, 0) ?: 0
+                        val total = p?.getInt(ImageDownloadWorker.KEY_TOTAL, 0) ?: 0
+                        NavRow(
+                            stringResource(R.string.exercise_images),
+                            when {
+                                running && total > 0 -> stringResource(R.string.downloading_n_of, done, total)
+                                running -> stringResource(R.string.downloading)
+                                container.catalog.imagesComplete() -> stringResource(R.string.images_complete)
+                                else -> stringResource(R.string.images_missing)
+                            },
+                        ) { ImageDownloadWorker.start(context) }
+                    }
+                }
+                SettingsSection.UPDATES -> {
+                    item { FeatureCard(SettingCategory.UPDATES) }
+                    item {
+                        SecondaryButton(stringResource(R.string.check_updates), Modifier.fillMaxWidth()) {
+                            scope.launch {
+                                if (!container.updates.enabled) { updateMsg = updateDisabled; return@launch }
+                                val info = container.updates.check()
+                                if (info == null) updateMsg = noUpdate else UpdateState.offer(info)
                             }
-                            Slider(
-                                value = v, onValueChange = { v = it }, valueRange = l.min.toFloat()..l.max.toFloat(),
-                                onValueChangeFinished = {
-                                    scope.launch {
-                                        container.settings.setLevel(l, v.toInt())
-                                        de.fitnesscoach.feature.reminder.ReminderWorker.schedule(context, container.settings.current())
-                                    }
-                                },
-                                colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent),
-                            )
                         }
                     }
-                }
-            }
-        }
-
-        item { SectionTitle(stringResource(R.string.background)) }
-        item {
-            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                de.fitnesscoach.core.settings.Background.entries.forEach { b ->
-                    val sel = settings.background == b
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.weight(1f).heightIn(min = 72.dp).clip(RoundedCornerShape(Dim.fieldRadius)).background(c.background)
-                            .then(if (sel) Modifier.border(3.dp, c.accent, RoundedCornerShape(Dim.fieldRadius)) else Modifier)
-                            .clickable { scope.launch { container.settings.setBackground(b) } },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        de.fitnesscoach.core.designsystem.FitnessBackground(b, Modifier.matchParentSize())
-                        Text(stringResource(backgroundRes(b)), color = c.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    updateMsg?.let { m -> item { Text(m, color = c.textDim) } }
+                    item { NavRow(stringResource(R.string.changelog), null) { nav.navigate(Routes.CHANGELOG) } }
+                    item {
+                        Text(
+                            stringResource(R.string.version_x, BuildConfig.VERSION_NAME), color = c.textDim, fontSize = 13.sp,
+                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
                     }
                 }
             }
-        }
-        item { SectionTitle(stringResource(R.string.github_repo)) }
-        item {
-            NavRow(
-                stringResource(R.string.github_repo),
-                if (settings.dataRepo.isBlank()) stringResource(R.string.local_only) else settings.dataRepo + "  " + container.tokens.masked(),
-            ) { repoDialog = true }
-        }
-        if (settings.dataRepo.isNotBlank()) item {
-            val sync by container.sync.ui.collectAsStateWithLifecycle()
-            NavRow(
-                stringResource(R.string.sync_now),
-                when {
-                    sync.state == de.fitnesscoach.core.designsystem.SyncState.SYNCING -> stringResource(R.string.syncing)
-                    sync.message.isNotBlank() && sync.state != de.fitnesscoach.core.designsystem.SyncState.OK -> sync.message
-                    sync.lastOk > 0 -> stringResource(R.string.last_sync, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(sync.lastOk)))
-                    else -> stringResource(R.string.never_synced)
-                },
-            ) { container.sync.schedule(0) }
-        }
-        item { BackupSection() }
-        item { NavRow(stringResource(R.string.health_connect), stringResource(R.string.hc_row_sub)) { nav.navigate(Routes.HEALTH) } }
-        item {
-            val infos by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(ImageDownloadWorker.WORK_NAME) }
-                .collectAsStateWithLifecycle(initialValue = emptyList())
-            val running = infos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
-            val p = infos.firstOrNull()?.progress
-            val done = p?.getInt(ImageDownloadWorker.KEY_DONE, 0) ?: 0
-            val total = p?.getInt(ImageDownloadWorker.KEY_TOTAL, 0) ?: 0
-            NavRow(
-                stringResource(R.string.exercise_images),
-                when {
-                    running && total > 0 -> stringResource(R.string.downloading_n_of, done, total)
-                    running -> stringResource(R.string.downloading)
-                    container.catalog.imagesComplete() -> stringResource(R.string.images_complete)
-                    else -> stringResource(R.string.images_missing)
-                },
-            ) { ImageDownloadWorker.start(context) }
-        }
-
-        item { SectionTitle(stringResource(R.string.settings_cat_updates)) }
-        item {
-            SecondaryButton(stringResource(R.string.check_updates), Modifier.fillMaxWidth()) {
-                scope.launch {
-                    if (!container.updates.enabled) { updateMsg = updateDisabled; return@launch }
-                    val info = container.updates.check()
-                    if (info == null) updateMsg = noUpdate else UpdateState.offer(info)
-                }
-            }
-        }
-        updateMsg?.let { m -> item { Text(m, color = c.textDim) } }
-        item { NavRow(stringResource(R.string.changelog), null) { nav.navigate(Routes.CHANGELOG) } }
-        item {
-            Text(
-                stringResource(R.string.version_x, BuildConfig.VERSION_NAME), color = c.textDim, fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
         }
     }
-
     if (repoDialog) RepoDialog(onDismiss = { repoDialog = false })
 }
 
+/** Schalter + Schieberegler einer Kategorie aus der Registry. */
 @Composable
-private fun NavRow(title: String, subtitle: String?, onClick: () -> Unit) {
+private fun FeatureCard(cat: SettingCategory) {
+    val c = Fc.colors
+    val container = LocalContainer.current
+    val settings = LocalSettings.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card)) {
+        Feature.entries.filter { it.category == cat }.forEach { f ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(f.title), color = c.text, fontSize = 18.sp)
+                    f.desc?.let { Text(stringResource(it), color = c.textDim, fontSize = 14.sp) }
+                }
+                Switch(
+                    checked = settings.on(f), onCheckedChange = { v ->
+                        scope.launch {
+                            container.settings.setFeature(f, v)
+                            val now = container.settings.current()
+                            container.sync.applySettings()
+                            de.fitnesscoach.feature.reminder.ReminderWorker.schedule(context, now)
+                        }
+                    },
+                    colors = SwitchDefaults.colors(checkedTrackColor = c.accent),
+                )
+            }
+        }
+        Level.entries.filter { it.category == cat }.forEach { l ->
+            var v by remember(settings.level(l)) { mutableFloatStateOf(settings.level(l).toFloat()) }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Row {
+                    Text(stringResource(l.title), color = c.text, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                    Text("${v.toInt()}${l.suffix}", color = c.textDim)
+                }
+                Slider(
+                    value = v, onValueChange = { v = it }, valueRange = l.min.toFloat()..l.max.toFloat(),
+                    onValueChangeFinished = {
+                        scope.launch {
+                            container.settings.setLevel(l, v.toInt())
+                            de.fitnesscoach.feature.reminder.ReminderWorker.schedule(context, container.settings.current())
+                        }
+                    },
+                    colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackgroundPicker() {
+    val c = Fc.colors
+    val container = LocalContainer.current
+    val settings = LocalSettings.current
+    val scope = rememberCoroutineScope()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        de.fitnesscoach.core.settings.Background.entries.forEach { b ->
+            val sel = settings.background == b
+            androidx.compose.foundation.layout.Box(
+                Modifier.weight(1f).heightIn(min = 72.dp).clip(RoundedCornerShape(Dim.fieldRadius)).background(c.background)
+                    .then(if (sel) Modifier.border(3.dp, c.accent, RoundedCornerShape(Dim.fieldRadius)) else Modifier)
+                    .clickable { scope.launch { container.settings.setBackground(b) } },
+                contentAlignment = Alignment.Center,
+            ) {
+                de.fitnesscoach.core.designsystem.FitnessBackground(b, Modifier.matchParentSize())
+                Text(stringResource(backgroundRes(b)), color = c.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavRow(title: String, subtitle: String?, icon: ImageVector? = null, onClick: () -> Unit) {
     val c = Fc.colors
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card).clickable(onClick = onClick)
             .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(icon, null, tint = c.accent, modifier = Modifier.size(30.dp))
+            Spacer(Modifier.width(14.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, color = c.text, fontSize = 18.sp)
             if (subtitle != null) Text(subtitle, color = c.textDim, fontSize = 14.sp)

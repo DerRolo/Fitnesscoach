@@ -37,6 +37,8 @@ data class PlanEntity(
     val archived: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    /** eigene Ausrüstung des Plans (Komma-getrennt); leer = wie Studio */
+    @ColumnInfo(defaultValue = "") val equipment: String = "",
 )
 
 @Entity(tableName = "plan_exercise", indices = [Index("planId")])

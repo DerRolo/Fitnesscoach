@@ -1,7 +1,10 @@
 # Roadmap Fitnesscoach
 
-Stand: 1.9 · Fokus bleibt das **Gym**. Alles hier ist Vorschlag – umgesetzt wird erst nach Freigabe (AI_RULES: nicht einfach interpretieren).
+Stand: 2.0 · Fokus bleibt das **Gym**. Alles hier ist Vorschlag – umgesetzt wird erst nach Freigabe (AI_RULES: nicht einfach interpretieren).
 Bewusst **nicht** geplant: Supersätze, Scheibenrechner, PC-Version.
+
+## Erledigt in 2.0
+Ausrüstung je Studio/Plan als Filter (Generator, Plan anpassen, Übungssuche) mit Hinweis bei fremden Geräten · Archiv für Pläne und Studios · Optionen in Unterseiten · Stilregeln in AI_RULES §4.6
 
 ## Erledigt in 1.9
 A1 Muskel-Belastung pro Woche · A3 Leichte Woche (Deload) · A4 Ziele mit Prognose · A5 Körpermaße (ohne Fotos) · A8 CSV-Export + Plan teilen/importieren (ohne PDF) · A9 Studio-Statistik · B1 Herzfrequenz im Training (ohne Kalorien) · B2 Schritte (im Reiter Körper)

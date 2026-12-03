@@ -387,7 +387,7 @@
     <string name="favorite_remove">Aus Favoriten entfernen</string>
     <string name="training_controls">Training pausieren oder beenden</string>
     <string name="not_all_done_title">Noch nicht alles erledigt</string>
-    <string name="gen_muscles">Muskeln selbst wählen</string>
+    <string name="gen_muscles">Muskelgruppen wählen</string>
     <string name="gen_muscles_hint">Statt Push, Pull … am Männchen antippen: 1× wenig, 2× mittel, 3× viel, 4× aus. Mit zwei Fingern zoomen.</string>
     <string name="gen_tap_hint">Muskel antippen</string>
     <string name="gen_custom_name">Eigene Auswahl</string>
@@ -402,7 +402,7 @@
     <string name="f_shared_week_desc">Alle Trainings zählen in eine Woche, egal in welchem Studio. Auf dem Start-Reiter wischst du durch die Pläne aller Studios.</string>
     <string name="l_shared_week_target">Trainings pro Woche (alle Studios)</string>
     <string name="health_connect">Health Connect</string>
-    <string name="hc_row_sub">Körpergewicht und Trainings mit anderen Apps teilen</string>
+    <string name="hc_row_sub">Gewicht, Trainings, Puls, Schritte</string>
     <string name="f_hc_background">Im Hintergrund abgleichen</string>
     <string name="f_hc_background_desc">Alle 6 Stunden, auch wenn die App geschlossen ist.</string>
     <string name="f_hc_read_weight">Körpergewicht übernehmen</string>
@@ -451,9 +451,9 @@
     <string name="last_7_days">Letzte 7 Tage</string>
     <string name="avg_4_weeks">Ø 4 Wochen</string>
     <string name="sets_per_week">%1$s Sätze/Wo.</string>
-    <string name="muscle_load_hint">Tippe auf einen Muskel, um nur ihn zu sehen. Zwei Finger zum Zoomen.</string>
-    <string name="muscle_load_hint_reset">Nochmal tippen zeigt wieder alle Muskeln.</string>
-    <string name="muscle_load_note">Grüner Bereich: %1$d–%2$d Arbeitssätze pro Muskel und Woche gelten als guter Richtwert für Muskelaufbau. Hilfsmuskeln zählen halb.</string>
+    <string name="muscle_load_hint">Muskel antippen = nur diesen zeigen</string>
+    <string name="muscle_load_hint_reset">Nochmal tippen = alle zeigen</string>
+    <string name="muscle_load_note">Grün = %1$d–%2$d Sätze pro Woche. Hilfsmuskeln zählen halb.</string>
     <string name="studio_stats">Studio-Statistik</string>
     <string name="studio_trainings">Trainings (letzte 30 Tage)</string>
     <string name="studio_trainings_value">%1$d (%2$d)</string>
@@ -503,6 +503,42 @@
     <string name="import_plan">Plan importieren</string>
     <string name="plan_imported">Plan „%1$s“ importiert</string>
     <string name="plan_import_failed">Das ist keine Fitnesscoach-Plan-Datei.</string>
+    <string name="settings_general">Allgemein</string>
+    <string name="settings_general_sub">Sprache, Darstellung, Hintergrund</string>
+    <string name="settings_training_sub">Satz-Tabelle, Übungsbilder, Trainingswoche</string>
+    <string name="settings_sound_sub">Pausentimer, Töne, Vibration</string>
+    <string name="settings_suggestions_sub">Vorschläge, leichte Woche, Erinnerungen</string>
+    <string name="settings_data">Daten &amp; Sync</string>
+    <string name="settings_data_sub">GitHub-Sync, Sicherungen, Übungsbilder</string>
+    <string name="settings_updates_info">Updates &amp; Info</string>
+    <string name="settings_updates_sub">Updates, Changelog, Version</string>
+    <string name="archive_title">Archiv</string>
+    <string name="archive_sub">Archivierte Pläne und Studios</string>
+    <string name="archive">Archivieren</string>
+    <string name="archive_open">Archiv</string>
+    <string name="archive_studio">Studio archivieren</string>
+    <string name="archive_studio_q">„%1$s“ archivieren?</string>
+    <string name="archive_studio_text">Studio und Pläne verschwinden aus der Übersicht, die Historie bleibt. Zurückholen über Archiv.</string>
+    <string name="plan_archived">„%1$s“ archiviert</string>
+    <string name="from_archive">Aus dem Archiv (%1$d)</string>
+    <string name="restored">„%1$s“ ist zurück</string>
+    <string name="restore_from_archive">Zurückholen</string>
+    <string name="archive_empty">Das Archiv ist leer.</string>
+    <string name="plans">Pläne</string>
+    <string name="studios">Studios</string>
+    <string name="select_all">Alle wählen</string>
+    <string name="select_none">Keine</string>
+    <string name="studio_equipment_q">Welche Geräte gibt es hier?</string>
+    <string name="plan_equipment">Ausrüstung für diesen Plan</string>
+    <string name="like_studio">Wie Studio</string>
+    <string name="eq_mismatch_title">Gerät fehlt im Studio</string>
+    <string name="eq_mismatch_text">%1$s ist in „%2$s“ nicht eingetragen.</string>
+    <string name="eq_adopt">Ausrüstung übernehmen</string>
+    <string name="eq_view">Ausrüstung ansehen</string>
+    <string name="eq_continue">Trotzdem hinzufügen</string>
+    <string name="eq_all">Alle Geräte</string>
+    <string name="eq_studio_n">Wie Studio · %1$d Geräte</string>
+    <string name="eq_own_n">Eigene Auswahl · %1$d Geräte</string>
     <string-array name="cheers">
         <item>Sauber, geschafft!</item>
         <item>Stark gemacht!</item>

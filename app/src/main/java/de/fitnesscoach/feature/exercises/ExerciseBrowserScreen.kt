@@ -106,11 +106,33 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
     val favorites by container.repo.dao.favorites().collectAsStateWithLifecycle(initialValue = emptyList())
     val favSet = remember(favorites) { favorites.toSet() }
     val settingsNow = LocalSettings.current
-    var studioEq by remember { mutableStateOf<Set<String>>(emptySet()) }
-    androidx.compose.runtime.LaunchedEffect(settingsNow.activeStudioId) {
-        val st = settingsNow.activeStudioId?.let { container.repo.dao.studio(it) } ?: container.repo.dao.studiosOnce().firstOrNull()
-        studioEq = st?.equipment.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    // Ausrüstung von Studio bzw. Plan → als erster Filter gesetzt (SPEC 4.1)
+    var ctxStudio by remember { mutableStateOf<de.fitnesscoach.data.db.StudioEntity?>(null) }
+    var ctxPlanId by remember { mutableStateOf<String?>(null) }
+    var ctxEq by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var eqPreset by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(mode, target, settingsNow.activeStudioId) {
+        val dao = container.repo.dao
+        val planId = when (mode) {
+            PickerMode.PLAN_ADD -> target
+            PickerMode.PLAN_REPLACE -> dao.planExercise(target)?.planId
+            PickerMode.SESSION_ADD -> dao.sessionOnce(target)?.planId
+            PickerMode.SESSION_REPLACE -> dao.sessionExercise(target)?.sessionId?.let { dao.sessionOnce(it) }?.planId
+            else -> null
+        }
+        val plan = planId?.let { dao.plan(it) }
+        val studio = plan?.let { dao.studio(it.studioId) }
+            ?: settingsNow.activeStudioId?.let { dao.studio(it) } ?: dao.studiosOnce().firstOrNull()
+        ctxStudio = studio; ctxPlanId = plan?.id
+        ctxEq = if (plan != null) container.repo.planEquipment(plan.id) else de.fitnesscoach.data.parseEquipment(studio?.equipment.orEmpty())
+        if (!eqPreset) {
+            eqPreset = true
+            if (ctxEq.isNotEmpty()) equipment = ctxEq + "body only"
+        }
     }
+    // Übung passt nicht zur Ausrüstung → kurz nachfragen
+    var mismatch by remember { mutableStateOf<Exercise?>(null) }
+    var showStudioEq by remember { mutableStateOf<Exercise?>(null) }
     val isReplace = mode == PickerMode.PLAN_REPLACE || mode == PickerMode.SESSION_REPLACE
     var similarTab by rememberSaveable { mutableStateOf(if (isReplace) 0 else 1) }
 
@@ -125,7 +147,7 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
     }
     val current = currentId?.let { catalog.get(it) }
 
-    val filtered = remember(all, query, muscles, equipment, more, favSet, studioEq, similarTab, current, lang, usageMap) {
+    val filtered = remember(all, query, muscles, equipment, more, favSet, similarTab, current, lang, usageMap) {
         val q = norm(query)
         var list = all.filter { e ->
             (q.isEmpty() || norm(e.nameDe).contains(q) || norm(e.nameEn).contains(q)) &&
@@ -137,8 +159,7 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
                 ("isolation" !in more || e.mechanic == "isolation") &&
                 ("beginner" !in more || e.level == "beginner") &&
                 ("strength" !in more || e.category == "strength" || e.category == "powerlifting") &&
-                ("stretching" !in more || e.category == "stretching") &&
-                ("studio" !in more || studioEq.isEmpty() || (e.equipment ?: "other") in studioEq || e.equipment == "body only")
+                ("stretching" !in more || e.category == "stretching")
         }
         if ("fav_first" in more) list = list.sortedByDescending { it.id in favSet }
         if (isReplace && similarTab == 0 && current != null) {
@@ -165,7 +186,9 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
         }
     }
 
-    fun pick(e: Exercise) {
+    fun pick(e: Exercise, checked: Boolean = false) {
+        val forPlan = mode == PickerMode.PLAN_ADD || mode == PickerMode.PLAN_REPLACE
+        if (forPlan && !checked && !de.fitnesscoach.data.fitsEquipment(e.equipment, ctxEq)) { mismatch = e; return }
         scope.launch {
             val repo = container.repo
             when (mode) {
@@ -289,6 +312,36 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
         }
     }
 
+    mismatch?.let { e ->
+        EquipmentMismatch(
+            e, ctxStudio,
+            onAdopt = {
+                mismatch = null
+                scope.launch {
+                    ctxStudio?.let { container.repo.addEquipment(it.id, ctxPlanId, e.equipment ?: "other") }
+                    pick(e, checked = true)
+                }
+            },
+            onView = { mismatch = null; showStudioEq = e },
+            onContinue = { mismatch = null; pick(e, checked = true) },
+            onDismiss = { mismatch = null },
+        )
+    }
+    showStudioEq?.let { e ->
+        val st = ctxStudio
+        if (st != null) de.fitnesscoach.feature.home.StudioEquipmentDialog(
+            st,
+            onSave = { eq, steps ->
+                showStudioEq = null
+                scope.launch {
+                    container.repo.updateStudio(st.id) { it.copy(equipment = eq.sorted().joinToString(","), steps = de.fitnesscoach.domain.TrainingMath.formatSteps(steps)) }
+                    ctxEq = ctxPlanId?.let { container.repo.planEquipment(it) } ?: eq
+                    if (de.fitnesscoach.data.fitsEquipment(e.equipment, ctxEq)) pick(e, checked = true)
+                }
+            },
+            onDismiss = { showStudioEq = null },
+        ) else showStudioEq = null
+    }
     when (filterSheet) {
         "muscle" -> FilterGridSheet(
             title = stringResource(R.string.muscle), keys = ExerciseCatalog.MUSCLES, selected = muscles,
@@ -303,7 +356,7 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
         )
         "more" -> FilterGridSheet(
             title = stringResource(R.string.more_filters),
-            keys = listOf("fav", "custom", "studio", "compound", "isolation", "beginner", "strength", "stretching"),
+            keys = listOf("fav", "custom", "compound", "isolation", "beginner", "strength", "stretching"),
             selected = more,
             label = { k ->
                 stringResource(when (k) {
@@ -316,6 +369,34 @@ fun ExerciseBrowserScreen(nav: NavHostController, mode: PickerMode, target: Stri
             onApply = { more = it; filterSheet = null }, onDismiss = { filterSheet = null },
         )
     }
+}
+
+@Composable
+private fun EquipmentMismatch(
+    e: Exercise, studio: de.fitnesscoach.data.db.StudioEntity?, onAdopt: () -> Unit, onView: () -> Unit, onContinue: () -> Unit, onDismiss: () -> Unit,
+) {
+    val c = Fc.colors
+    // Antippen daneben / Zurück = abbrechen (nichts hinzufügen)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss, containerColor = c.card,
+        title = { Text(stringResource(R.string.eq_mismatch_title), fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(R.string.eq_mismatch_text, Labels.equipment(e.equipment), studio?.name ?: "")) },
+        confirmButton = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.Button(
+                    onClick = onAdopt, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+                ) { Text(stringResource(R.string.eq_adopt), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                androidx.compose.material3.Button(
+                    onClick = onView, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = c.field, contentColor = c.text),
+                ) { Text(stringResource(R.string.eq_view), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                androidx.compose.material3.TextButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.eq_continue), fontSize = 17.sp)
+                }
+            }
+        },
+    )
 }
 
 @Composable

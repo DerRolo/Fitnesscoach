@@ -3,6 +3,27 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.0] – 2026-12-03
+### Neu
+- Ausrüstung als Filter: Beim Anlegen eines Studios fragt die App „Welche Geräte gibt es hier?“ – einfach antippen. Generator, „Plan anpassen“ und die Übungssuche nehmen nur passende Übungen; in der Suche ist der Filter „Ausrüstung“ schon gesetzt und lässt sich ändern.
+- Eigene Ausrüstung je Plan (Plan-Menü → Ausrüstung), z. B. zusätzliche Geräte; „Wie Studio“ setzt zurück. Auch im Generator wählbar.
+- Hinweis, wenn eine Übung im Plan ein Gerät braucht, das im Studio fehlt: Ausrüstung übernehmen, ansehen oder trotzdem hinzufügen.
+- Archiv: Pläne archivieren (mit „Rückgängig“) und ganze Studios archivieren. Zurückholen über Archiv (Studio-Menü, Optionen oder letzte Plan-Karte).
+- Trainings pro Woche: einfach auf „Trainingswoche“ tippen.
+
+### Geändert
+- Optionen aufgeräumt: kurze Übersicht mit Unterseiten (Allgemein, Training, Pause & Ton, Vorschläge, Health Connect, Daten & Sync, Archiv, Updates & Info). Health Connect steht jetzt direkt auf der Hauptseite.
+- Generator: Haken heißt nur noch „Muskelgruppen wählen“, ohne Erklärtext. Haken an → Typ-Auswahl klappt zu und die Muskelfigur auf, Haken aus → umgekehrt.
+- „Löschen“ bei Plänen und Studios heißt jetzt ehrlich „Archivieren“ – es wurde nie etwas gelöscht.
+- Kürzere Hinweise bei der Muskel-Belastung.
+
+### Behoben
+- „Plan teilen“ konnte abbrechen, wenn sich das Menü schloss, bevor die Datei fertig war.
+
+### Intern
+- Datenbank Version 5 (Migration 4 → 5: Spalte `equipment` am Plan). Plan-Dateien zum Teilen enthalten die Plan-Ausrüstung.
+- AI_RULES §4.6 „Stil-Treue bei Erweiterungen“, §5 Optionen mit Unterseiten.
+
 ## [1.9] – 2026-12-03
 ### Neu
 - Muskel-Belastung pro Woche (Fortschritt → Übersicht): Männchen nach Sätzen je Muskel eingefärbt, „Letzte 7 Tage“ oder „Ø 4 Wochen“, Liste mit grünem Zielbereich 10–20 Sätze. Muskel antippen zeigt nur diesen.

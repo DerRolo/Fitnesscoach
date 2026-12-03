@@ -73,6 +73,8 @@ object Routes {
     const val CUSTOM = "custom"
     const val CHANGELOG = "changelog"
     const val HEALTH = "health"
+    const val ARCHIVE = "archive"
+    fun settingsSection(name: String) = "settings/$name"
 }
 
 @Composable
@@ -123,6 +125,8 @@ fun AppRoot(container: AppContainer, settings: AppSettings) {
                 }
                 composable(Routes.CHANGELOG) { ChangelogScreen(nav) }
                 composable(Routes.HEALTH) { de.fitnesscoach.feature.health.HealthScreen(nav) }
+                composable(Routes.ARCHIVE) { de.fitnesscoach.feature.home.ArchiveScreen(nav) }
+                composable("settings/{section}") { e -> de.fitnesscoach.feature.settings.SettingsSectionScreen(nav, e.arguments?.getString("section").orEmpty()) }
             }
             UpdateGate()
         }

@@ -388,7 +388,7 @@
     <string name="favorite_remove">Remove from favorites</string>
     <string name="training_controls">Pause or finish workout</string>
     <string name="not_all_done_title">Not everything done yet</string>
-    <string name="gen_muscles">Choose muscles yourself</string>
+    <string name="gen_muscles">Choose muscle groups</string>
     <string name="gen_muscles_hint">Instead of push, pull … tap the figure: 1× a little, 2× medium, 3× a lot, 4× off. Pinch to zoom.</string>
     <string name="gen_tap_hint">Tap a muscle</string>
     <string name="gen_custom_name">Custom selection</string>
@@ -403,7 +403,7 @@
     <string name="f_shared_week_desc">All workouts count towards one week, whichever gym. On the start tab you swipe through the plans of all gyms.</string>
     <string name="l_shared_week_target">Workouts per week (all gyms)</string>
     <string name="health_connect">Health Connect</string>
-    <string name="hc_row_sub">Share body weight and workouts with other apps</string>
+    <string name="hc_row_sub">Weight, workouts, heart rate, steps</string>
     <string name="f_hc_background">Sync in the background</string>
     <string name="f_hc_background_desc">Every 6 hours, even when the app is closed.</string>
     <string name="f_hc_read_weight">Import body weight</string>
@@ -452,9 +452,9 @@
     <string name="last_7_days">Last 7 days</string>
     <string name="avg_4_weeks">4-week avg</string>
     <string name="sets_per_week">%1$s sets/wk</string>
-    <string name="muscle_load_hint">Tap a muscle to show only it. Two fingers to zoom.</string>
-    <string name="muscle_load_hint_reset">Tap again to show all muscles.</string>
-    <string name="muscle_load_note">Green zone: %1$d–%2$d working sets per muscle and week are a good guideline for muscle growth. Secondary muscles count half.</string>
+    <string name="muscle_load_hint">Tap a muscle to show only it</string>
+    <string name="muscle_load_hint_reset">Tap again to show all</string>
+    <string name="muscle_load_note">Green = %1$d–%2$d sets per week. Secondary muscles count half.</string>
     <string name="studio_stats">Studio statistics</string>
     <string name="studio_trainings">Workouts (last 30 days)</string>
     <string name="studio_trainings_value">%1$d (%2$d)</string>
@@ -504,6 +504,42 @@
     <string name="import_plan">Import plan</string>
     <string name="plan_imported">Plan “%1$s” imported</string>
     <string name="plan_import_failed">This is not a Fitnesscoach plan file.</string>
+    <string name="settings_general">General</string>
+    <string name="settings_general_sub">Language, appearance, background</string>
+    <string name="settings_training_sub">Set table, exercise images, training week</string>
+    <string name="settings_sound_sub">Rest timer, sounds, vibration</string>
+    <string name="settings_suggestions_sub">Suggestions, deload, reminders</string>
+    <string name="settings_data">Data &amp; sync</string>
+    <string name="settings_data_sub">GitHub sync, backups, exercise images</string>
+    <string name="settings_updates_info">Updates &amp; info</string>
+    <string name="settings_updates_sub">Updates, changelog, version</string>
+    <string name="archive_title">Archive</string>
+    <string name="archive_sub">Archived plans and studios</string>
+    <string name="archive">Archive</string>
+    <string name="archive_open">Archive</string>
+    <string name="archive_studio">Archive studio</string>
+    <string name="archive_studio_q">Archive “%1$s”?</string>
+    <string name="archive_studio_text">Studio and plans disappear from the overview, history stays. Restore via Archive.</string>
+    <string name="plan_archived">“%1$s” archived</string>
+    <string name="from_archive">From archive (%1$d)</string>
+    <string name="restored">“%1$s” restored</string>
+    <string name="restore_from_archive">Restore</string>
+    <string name="archive_empty">The archive is empty.</string>
+    <string name="plans">Plans</string>
+    <string name="studios">Studios</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">None</string>
+    <string name="studio_equipment_q">Which equipment is here?</string>
+    <string name="plan_equipment">Equipment for this plan</string>
+    <string name="like_studio">Same as studio</string>
+    <string name="eq_mismatch_title">Equipment not in studio</string>
+    <string name="eq_mismatch_text">%1$s is not listed for “%2$s”.</string>
+    <string name="eq_adopt">Add to equipment</string>
+    <string name="eq_view">View equipment</string>
+    <string name="eq_continue">Add anyway</string>
+    <string name="eq_all">All equipment</string>
+    <string name="eq_studio_n">Same as studio · %1$d items</string>
+    <string name="eq_own_n">Custom · %1$d items</string>
     <string-array name="cheers">
         <item>Nice, done!</item>
         <item>Great job!</item>

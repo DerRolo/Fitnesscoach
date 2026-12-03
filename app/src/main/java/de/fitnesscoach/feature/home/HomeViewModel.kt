@@ -229,7 +229,10 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     fun dismissCard(key: String) = viewModelScope.launch { c.settings.dismissCard(key) }
 
     fun selectStudio(id: String) = viewModelScope.launch { c.settings.setActiveStudio(id) }
-    fun createStudio(name: String) = viewModelScope.launch { c.repo.createStudio(name) }
+    fun createStudio(name: String, then: (String) -> Unit = {}) = viewModelScope.launch { then(c.repo.createStudio(name)) }
+    fun setStudioEquipmentOnly(id: String, eq: Set<String>) = viewModelScope.launch {
+        c.repo.updateStudio(id) { it.copy(equipment = eq.sorted().joinToString(",")) }
+    }
     fun renameStudio(id: String, name: String) = viewModelScope.launch { c.repo.renameStudio(id, name) }
     fun copyStudio(id: String, name: String) = viewModelScope.launch { c.settings.setActiveStudio(c.repo.copyStudio(id, name)) }
     fun archiveStudio(id: String) = viewModelScope.launch { c.repo.archiveStudio(id) }

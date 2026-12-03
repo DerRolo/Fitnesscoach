@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Healing
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Spa
@@ -76,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import de.fitnesscoach.R
 import de.fitnesscoach.core.designsystem.ActionSheet
@@ -136,6 +139,10 @@ fun HomeScreen(nav: NavHostController) {
     var jumpToStudio by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var comebackAsk by remember { mutableStateOf<Pair<String, StartDecision.Ask>?>(null) }
     var deloadAsk by remember { mutableStateOf<Int?>(null) }
+    // neues Studio: nach dem Namen gleich die Ausrüstung abfragen
+    var newStudioEq by remember { mutableStateOf<String?>(null) }
+    var weekTarget by remember { mutableStateOf(false) }
+    val archivedPlans by container.repo.dao.archivedPlans().collectAsStateWithLifecycle(initialValue = emptyList())
     var deloadEnd by remember { mutableStateOf(false) }
     // Plan importieren (A8)
     var importTarget by remember { mutableStateOf<String?>(null) }
@@ -226,7 +233,12 @@ fun HomeScreen(nav: NavHostController) {
         }
 
         // ---------- Trainingswoche ----------
-        Row(Modifier.fillMaxWidth().padding(horizontal = Dim.pad, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Antippen → Trainings pro Woche einstellen
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Dim.pad, vertical = 6.dp).clip(RoundedCornerShape(Dim.fieldRadius))
+                .clickable { weekTarget = true },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(R.string.training_week_n, st.cycle?.number ?: 1),
                 style = androidx.compose.material3.MaterialTheme.typography.headlineMedium, color = c.text, modifier = Modifier.weight(1f),
@@ -289,6 +301,7 @@ fun HomeScreen(nav: NavHostController) {
                     AddPlanPage(
                         onCreate = { name -> vm.createPlan(studio.id, name) }, onGenerate = { nav.navigate(Routes.generator(studio.id)) },
                         onImport = { importTarget = studio.id; runCatching { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) } },
+                        archived = archivedPlans.size, onArchive = { nav.navigate(Routes.ARCHIVE) },
                     )
                 }
             }
@@ -298,9 +311,16 @@ fun HomeScreen(nav: NavHostController) {
     // ---------- Dialoge ----------
     if (newStudio) {
         TextInputDialog(stringResource(R.string.new_studio), stringResource(R.string.default_studio_name), stringResource(R.string.create),
-            onConfirm = { vm.createStudio(it); newStudio = false }, onDismiss = { newStudio = false })
+            onConfirm = { vm.createStudio(it) { id -> newStudioEq = id }; newStudio = false }, onDismiss = { newStudio = false })
     }
-    studioSheet?.let { s -> StudioActions(vm, s, st.plans.size, onDone = { studioSheet = null }, onEndWeek = { confirmEndWeek = true }) }
+    newStudioEq?.let { id ->
+        de.fitnesscoach.feature.common.EquipmentDialog(
+            title = stringResource(R.string.studio_equipment_q), initial = emptySet(),
+            onSave = { eq -> vm.setStudioEquipmentOnly(id, eq); newStudioEq = null }, onDismiss = { newStudioEq = null },
+        )
+    }
+    if (weekTarget) st.studio?.let { s -> WeekTargetDialog(vm, s, st.plans.size, onDone = { weekTarget = false }) }
+    studioSheet?.let { s -> StudioActions(vm, nav, s, st.plans.size, onDone = { studioSheet = null }, onEndWeek = { confirmEndWeek = true }) }
     deloadAsk?.let { weeks ->
         ConfirmDialog(
             title = stringResource(R.string.deload_q),
@@ -569,7 +589,7 @@ private fun PlanPage(nav: NavHostController, vm: HomeViewModel, st: HomeState, u
 }
 
 @Composable
-private fun AddPlanPage(onCreate: (String) -> Unit, onGenerate: () -> Unit, onImport: () -> Unit) {
+private fun AddPlanPage(onCreate: (String) -> Unit, onGenerate: () -> Unit, onImport: () -> Unit, archived: Int, onArchive: () -> Unit) {
     val c = Fc.colors
     var ask by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card).padding(24.dp), contentAlignment = Alignment.Center) {
@@ -581,6 +601,10 @@ private fun AddPlanPage(onCreate: (String) -> Unit, onGenerate: () -> Unit, onIm
             de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.generate_plan), Modifier.fillMaxWidth(), icon = Icons.Filled.AutoAwesome) { onGenerate() }
             Spacer(Modifier.height(12.dp))
             de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.import_plan), Modifier.fillMaxWidth(), icon = Icons.Filled.FileOpen) { onImport() }
+            if (archived > 0) {
+                Spacer(Modifier.height(12.dp))
+                de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.from_archive, archived), Modifier.fillMaxWidth(), icon = Icons.Filled.Inventory2) { onArchive() }
+            }
         }
     }
     if (ask) {
@@ -594,27 +618,53 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
     var rename by remember { mutableStateOf(false) }
     var copy by remember { mutableStateOf(false) }
     var copyTo by remember { mutableStateOf(false) }
-    var delete by remember { mutableStateOf(false) }
     var goal by remember { mutableStateOf(false) }
+    var equipment by remember { mutableStateOf<Set<String>?>(null) }
     var sheet by remember { mutableStateOf(true) }
     val copySuffix = stringResource(R.string.copy_suffix)
     val container = LocalContainer.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    // ViewModel-Scope: läuft weiter, auch wenn das Menü schon geschlossen ist
+    val scope = vm.viewModelScope
+    val snackbar = LocalSnackbar.current
+    var eqLoading by remember { mutableStateOf(false) }
+    val archivedText = stringResource(R.string.plan_archived, ui.plan.name)
+    val undoText = stringResource(R.string.undo)
     if (sheet) {
         ActionSheet(
             title = ui.plan.name,
             actions = listOf(
                 SheetAction(stringResource(R.string.rename), Icons.Filled.Edit) { rename = true },
                 SheetAction(stringResource(R.string.goal), Icons.Filled.Flag) { goal = true },
+                SheetAction(stringResource(R.string.equipment), Icons.Filled.FitnessCenter) {
+                    eqLoading = true
+                    scope.launch { eqLoading = false; equipment = container.repo.planEquipment(ui.plan.id).ifEmpty { de.fitnesscoach.data.exercisedb.ExerciseCatalog.EQUIPMENT.toSet() } }
+                },
                 SheetAction(stringResource(R.string.copy), Icons.Filled.ContentCopy) { copy = true },
                 SheetAction(stringResource(R.string.copy_to_studio), Icons.Filled.DriveFileMove) { copyTo = true },
                 SheetAction(stringResource(R.string.share_plan), Icons.Filled.Share) {
                     scope.launch { container.share.shareIntent(ui.plan.id)?.let { runCatching { context.startActivity(it) } } }
                 },
-                SheetAction(stringResource(R.string.delete), Icons.Filled.Delete, danger = true) { delete = true },
+                SheetAction(stringResource(R.string.archive), Icons.Filled.Inventory2) {
+                    // Archivieren ist nicht endgültig → kein Dialog, nur „Rückgängig“
+                    vm.archivePlan(ui.plan.id)
+                    scope.launch {
+                        if (snackbar.showSnackbar(archivedText, undoText, duration = androidx.compose.material3.SnackbarDuration.Short) ==
+                            androidx.compose.material3.SnackbarResult.ActionPerformed
+                        ) container.repo.restorePlan(ui.plan.id)
+                    }
+                },
             ),
             onDismiss = { sheet = false },
+        )
+    }
+    equipment?.let { eq ->
+        de.fitnesscoach.feature.common.EquipmentDialog(
+            title = stringResource(R.string.plan_equipment), initial = eq,
+            onSave = { v -> scope.launch { container.repo.setPlanEquipment(ui.plan.id, v) }; onDone() }, onDismiss = onDone,
+            reset = if (ui.plan.equipment.isNotEmpty()) stringResource(R.string.like_studio) to {
+                scope.launch { container.repo.setPlanEquipment(ui.plan.id, emptySet()) }; onDone()
+            } else null,
         )
     }
     if (rename) TextInputDialog(stringResource(R.string.rename), ui.plan.name, stringResource(R.string.save),
@@ -630,17 +680,12 @@ private fun PlanActions(vm: HomeViewModel, ui: PlanUi, studios: List<StudioEntit
             onDismiss = onDone,
         )
     }
-    if (delete) ConfirmDialog(
-        title = stringResource(R.string.delete_plan_q, ui.plan.name), text = stringResource(R.string.delete_plan_text),
-        confirm = stringResource(R.string.delete), dismiss = stringResource(R.string.cancel), danger = true,
-        onConfirm = { vm.archivePlan(ui.plan.id); onDone() }, onDismiss = onDone,
-    )
     if (goal) ActionSheet(
         title = stringResource(R.string.goal),
         actions = Goal.entries.map { g -> SheetAction(stringResource(goalRes(g.name)), Icons.Filled.Flag) { vm.setPlanGoal(ui.plan.id, g); onDone() } },
         onDismiss = onDone,
     )
-    if (!sheet && !rename && !copy && !copyTo && !delete && !goal) onDone()
+    if (!sheet && !rename && !copy && !copyTo && !goal && equipment == null && !eqLoading) onDone()
 }
 
 fun goalRes(goal: String): Int = when (goal) {
@@ -672,7 +717,7 @@ private fun SuggestionCardView(card: SuggestionCard, onDismiss: () -> Unit, onCl
 }
 
 @Composable
-private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, onDone: () -> Unit, onEndWeek: () -> Unit) {
+private fun StudioActions(vm: HomeViewModel, nav: NavHostController, s: StudioEntity, planCount: Int, onDone: () -> Unit, onEndWeek: () -> Unit) {
     var rename by remember { mutableStateOf(false) }
     var copy by remember { mutableStateOf(false) }
     var perWeek by remember { mutableStateOf(false) }
@@ -689,7 +734,8 @@ private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, on
                 SheetAction(stringResource(R.string.studio_equipment), Icons.Filled.FitnessCenter) { equipment = true },
                 SheetAction(stringResource(R.string.copy_studio), Icons.Filled.ContentCopy) { copy = true },
                 SheetAction(stringResource(R.string.end_week_early), Icons.Filled.Flag) { onEndWeek(); onDone() },
-                SheetAction(stringResource(R.string.delete), Icons.Filled.Delete, danger = true) { delete = true },
+                SheetAction(stringResource(R.string.archive_open), Icons.Filled.Inventory2) { nav.navigate(Routes.ARCHIVE); onDone() },
+                SheetAction(stringResource(R.string.archive_studio), Icons.Filled.Archive) { delete = true },
             ),
             onDismiss = { sheet = false },
         )
@@ -698,10 +744,23 @@ private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, on
         onConfirm = { vm.renameStudio(s.id, it); onDone() }, onDismiss = onDone)
     if (copy) TextInputDialog(stringResource(R.string.copy_studio), s.name + copySuffix, stringResource(R.string.copy),
         onConfirm = { vm.copyStudio(s.id, it); onDone() }, onDismiss = onDone)
+    if (perWeek) WeekTargetDialog(vm, s, planCount, onDone)
+    if (delete) ConfirmDialog(
+        title = stringResource(R.string.archive_studio_q, s.name), text = stringResource(R.string.archive_studio_text),
+        confirm = stringResource(R.string.archive_studio), dismiss = stringResource(R.string.cancel),
+        onConfirm = { vm.archiveStudio(s.id); onDone() }, onDismiss = onDone,
+    )
+    if (equipment) StudioEquipmentDialog(s, onSave = { eq, steps -> vm.setStudioEquipment(s.id, eq, steps); onDone() }, onDismiss = onDone)
+    if (!sheet && !rename && !copy && !perWeek && !delete && !equipment) onDone()
+}
+
+/** Trainings pro Woche – im Studio-Menü und per Tipp auf „Trainingswoche“. */
+@Composable
+private fun WeekTargetDialog(vm: HomeViewModel, s: StudioEntity, planCount: Int, onDone: () -> Unit) {
     val sharedWeek = LocalSettings.current.on(de.fitnesscoach.core.settings.Feature.SHARED_WEEK)
     val sharedTarget = LocalSettings.current.level(de.fitnesscoach.core.settings.Level.SHARED_WEEK_TARGET)
-    if (perWeek) StepperDialog(
-        title = stringResource(if (sharedWeek) R.string.trainings_per_week_all else R.string.trainings_per_week),
+    StepperDialog(
+        title = if (sharedWeek) stringResource(R.string.trainings_per_week_all) else stringResource(R.string.trainings_per_week) + " · " + s.name,
         specs = listOf(
             StepperSpec(
                 stringResource(R.string.trainings_per_week),
@@ -710,11 +769,4 @@ private fun StudioActions(vm: HomeViewModel, s: StudioEntity, planCount: Int, on
         ),
         onConfirm = { if (sharedWeek) vm.setSharedTarget(it[0]) else vm.setTrainingsPerWeek(s.id, it[0]); onDone() }, onDismiss = onDone,
     )
-    if (delete) ConfirmDialog(
-        title = stringResource(R.string.delete_studio_q, s.name), text = stringResource(R.string.delete_studio_text),
-        confirm = stringResource(R.string.delete), dismiss = stringResource(R.string.cancel), danger = true,
-        onConfirm = { vm.archiveStudio(s.id); onDone() }, onDismiss = onDone,
-    )
-    if (equipment) StudioEquipmentDialog(s, onSave = { eq, steps -> vm.setStudioEquipment(s.id, eq, steps); onDone() }, onDismiss = onDone)
-    if (!sheet && !rename && !copy && !perWeek && !delete && !equipment) onDone()
 }

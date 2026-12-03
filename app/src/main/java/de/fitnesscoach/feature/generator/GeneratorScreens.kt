@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -115,6 +118,12 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
     var focusStr by rememberSaveable { mutableStateOf("") }
     val focus = remember(focusStr) { parseFocus(focusStr) }
     var lastRegion by remember { mutableStateOf<String?>(null) }
+    // Ausrüstung: Studio-Auswahl als Start, hier für diesen Plan änderbar
+    var studioEq by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var genEqStr by rememberSaveable { mutableStateOf<String?>(null) }
+    val genEq = genEqStr?.let { de.fitnesscoach.data.parseEquipment(it) }
+    var eqDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(studioId) { studioEq = container.repo.studioEquipment(studioId) }
 
     /** Region antippen: wenig → mittel → viel → aus. */
     fun tapRegion(r: String) {
@@ -127,12 +136,11 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
         lastRegion = r
     }
 
-    LaunchedEffect(type, minutesIdx, goalIdx, shuffle, useMuscles, focusStr) {
+    LaunchedEffect(type, minutesIdx, goalIdx, shuffle, useMuscles, focusStr, genEqStr) {
         val all = container.catalog.all.value
         val usage = container.repo.dao.exerciseUsage().first().associate { it.exerciseId to it.cnt }
         val favs = container.repo.dao.favorites().first().toSet()
-        val studio = container.repo.dao.studio(studioId)
-        val eq = studio?.equipment.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        val eq = genEq ?: container.repo.studioEquipment(studioId)
         learned = container.repo.learnedSecPerSet()
         // „Neu mischen“: zuletzt gewählte Übungen abwerten
         val penalty = if (shuffle > 0) result.map { it.exerciseId }.toSet() else emptySet()
@@ -148,23 +156,25 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
         ScreenHeader(stringResource(R.string.generate_plan), onBack = { nav.popBackStack() })
         LockedLazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SectionTitle(stringResource(R.string.plan_type)) }
-            item {
-                Column(Modifier.alpha(if (useMuscles) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SegmentTabs(PlanType.entries.take(3).map { stringResource(typeRes(it)) }, if (type < 3 && !useMuscles) type else -1) { type = it; useMuscles = false }
-                    SegmentTabs(PlanType.entries.drop(3).map { stringResource(typeRes(it)) }, if (type >= 3 && !useMuscles) type - 3 else -1) { type = it + 3; useMuscles = false }
-                }
-            }
-            // eigene Muskel-Auswahl am Männchen (Haken = wird eingerechnet; Auswahl bleibt erhalten)
+            // Haken an → Muskelgruppen statt Push/Pull …: Typ-Auswahl klappt zu, die Figur auf
             item {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(if (useMuscles) c.accent.copy(alpha = 0.18f) else c.card)
-                        .clickable { useMuscles = !useMuscles }.padding(horizontal = 8.dp, vertical = 4.dp),
+                        .clickable { useMuscles = !useMuscles }.heightIn(min = 56.dp).padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(useMuscles, { useMuscles = it }, colors = CheckboxDefaults.colors(checkedColor = c.accent))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.gen_muscles), color = c.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Text(stringResource(R.string.gen_muscles_hint), color = c.textDim, fontSize = 14.sp)
+                    Text(stringResource(R.string.gen_muscles), color = c.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                }
+            }
+            item {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !useMuscles,
+                    enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically(),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SegmentTabs(PlanType.entries.take(3).map { stringResource(typeRes(it)) }, if (type < 3) type else -1) { type = it }
+                        SegmentTabs(PlanType.entries.drop(3).map { stringResource(typeRes(it)) }, if (type >= 3) type - 3 else -1) { type = it + 3 }
                     }
                 }
             }
@@ -201,6 +211,27 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
             item { SegmentTabs(minuteOptions.map { "$it'" }, minutesIdx) { minutesIdx = it } }
             item { SectionTitle(stringResource(R.string.goal)) }
             item { SegmentTabs(goals.map { stringResource(de.fitnesscoach.feature.home.goalRes(it.name)) }, goalIdx) { goalIdx = it } }
+            item { SectionTitle(stringResource(R.string.equipment)) }
+            item {
+                val active = genEq ?: studioEq
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card).clickable { eqDialog = true }
+                        .heightIn(min = 56.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.FitnessCenter, null, tint = c.accent)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        when {
+                            active.isEmpty() -> stringResource(R.string.eq_all)
+                            genEq == null -> stringResource(R.string.eq_studio_n, active.size)
+                            else -> stringResource(R.string.eq_own_n, active.size)
+                        },
+                        color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1,
+                    )
+                    Icon(Icons.Filled.ChevronRight, null, tint = c.textDim)
+                }
+            }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val min = TrainingMath.estimateMinutesLearned(result.map { Triple(it.exerciseId, it.sets, it.restSec) }, learned)
@@ -227,13 +258,20 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
             }
         }
     }
+    if (eqDialog) de.fitnesscoach.feature.common.EquipmentDialog(
+        title = stringResource(R.string.equipment),
+        initial = (genEq ?: studioEq).ifEmpty { de.fitnesscoach.data.exercisedb.ExerciseCatalog.EQUIPMENT.toSet() },
+        onSave = { v -> genEqStr = if (v == studioEq) null else v.sorted().joinToString(",").ifEmpty { de.fitnesscoach.data.exercisedb.ExerciseCatalog.EQUIPMENT.joinToString(",") }; eqDialog = false },
+        onDismiss = { eqDialog = false },
+        reset = if (genEq != null) stringResource(R.string.like_studio) to { genEqStr = null; eqDialog = false } else null,
+    )
     val defaultName = if (useMuscles && focus.isNotEmpty()) stringResource(R.string.gen_custom_name) else stringResource(typeRes(PlanType.entries[type]))
     askName?.let { start ->
         TextInputDialog(stringResource(R.string.plan_name), defaultName, stringResource(R.string.save),
             onConfirm = { name ->
                 askName = null
                 scope.launch {
-                    val planId = container.repo.createPlanFrom(studioId, name, goals[goalIdx], result.toList())
+                    val planId = container.repo.createPlanFrom(studioId, name, goals[goalIdx], result.toList(), genEq)
                     if (start) {
                         container.settings.setActiveStudio(studioId)
                         val sid = container.repo.startSession(planId, null)
@@ -270,8 +308,10 @@ fun AdjustPlanScreen(nav: NavHostController, studioId: String, cycleId: String) 
         val all = container.catalog.all.value
         val inPlans = pes.map { it.exerciseId }.toSet()
         fun name(id: String) = container.catalog.get(id)?.name(lang) ?: id
-        fun bestFor(muscle: String, exclude: Set<String>, equipment: String? = null) = all.filter {
-            muscle in it.primary && it.id !in exclude && (it.category == "strength" || it.category == "powerlifting")
+        val planEq = plans.associate { it.id to container.repo.planEquipment(it.id) }
+        fun bestFor(muscle: String, exclude: Set<String>, equipment: String? = null, avail: Set<String> = emptySet()) = all.filter {
+            muscle in it.primary && it.id !in exclude && (it.category == "strength" || it.category == "powerlifting") &&
+                de.fitnesscoach.data.fitsEquipment(it.equipment, avail)
         }.maxByOrNull { e ->
             (usage[e.id] ?: 0) * 3 + (if (e.id in Generator.STANDARD) 12 else 0) + (if (e.equipment == equipment) 4 else 0) + (if (e.images.isNotEmpty()) 2 else 0)
         }
@@ -281,7 +321,7 @@ fun AdjustPlanScreen(nav: NavHostController, studioId: String, cycleId: String) 
                 .map { g -> g.mapNotNull { TrainingMath.e1rm(it.weightKg, it.reps, it.rir) }.maxOrNull() ?: 0.0 }
             if (TrainingMath.stagnates(e1)) {
                 val ex = container.catalog.get(pe.exerciseId)
-                val alt = ex?.primary?.firstOrNull()?.let { bestFor(it, inPlans, ex.equipment) }
+                val alt = ex?.primary?.firstOrNull()?.let { bestFor(it, inPlans, ex.equipment, planEq[pe.planId].orEmpty()) }
                 if (alt != null) recs += Recommendation("stag_${pe.id}", txtStagnation.format(name(pe.exerciseId), name(alt.id))) {
                     container.repo.replacePlanExercise(pe.id, alt.id)
                 }
@@ -291,7 +331,7 @@ fun AdjustPlanScreen(nav: NavHostController, studioId: String, cycleId: String) 
         val covered = pes.flatMap { container.catalog.get(it.exerciseId)?.primary.orEmpty() }.toSet()
         val smallest = plans.minByOrNull { p -> pes.count { it.planId == p.id } }
         if (smallest != null) HomeViewModel.MAJOR.filter { it !in covered }.take(3).forEach { m ->
-            val best = bestFor(m, inPlans) ?: return@forEach
+            val best = bestFor(m, inPlans, avail = planEq[smallest.id].orEmpty()) ?: return@forEach
             recs += Recommendation("miss_$m", txtMissing.format(Labels.muscleRes(m)?.let { context(container, it) } ?: m, name(best.id), smallest.name)) {
                 container.repo.addExerciseToPlan(smallest.id, best.id)
             }

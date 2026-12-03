@@ -125,7 +125,18 @@ Weitere feste Regeln:
 - Haptik: kurz beim Abhaken eines Satzes, beim Sortieren, am Ende des Pausentimers (zusätzlich zur Vibration der Benachrichtigung).
 - Fehler werden als verständlicher Satz + Icon gezeigt, nie als Stacktrace.
 
-### 4.6 Zahleneingabe
+### 4.6 Stil-Treue bei Erweiterungen (vom Nutzer gefordert, 2.0)
+Neue Funktionen sehen aus, als wären sie von Anfang an da gewesen. Vor jedem neuen Element: **Wo gibt es das schon? → genauso bauen.**
+- **Erst wiederverwenden:** vorhandene Bausteine nehmen (`ActionSheet`/`SheetAction`, `ConfirmDialog`, `TextInputDialog`, `StepperDialog`, `SegmentTabs`, `FcCard`, `EquipmentGrid`/`EquipmentDialog`, Filter-Pills, `NavRow`). Kein zweiter Dialog-, Karten- oder Knopfstil.
+- **Ort:** Einstellungen zu einem Element ins **Aktionsmenü des Elements** (Studio, Plan, Übung). App-weite Schalter in die passende **Optionen-Unterseite**. Nie neue Knöpfe/Texte in die Grundansicht, wenn ein Aktionsmenü existiert.
+- **Text sparsam:** Beschriftung = 1–4 Wörter („Muskelgruppen wählen“, „Ausrüstung“, „Archivieren“). **Keine Erklärsätze unter Schaltern, Haken oder Knöpfen in der Grundansicht.** Hinweise höchstens als eine kurze Zeile; Erklärungen gehören in „Info“ oder die Beschreibung in den Optionen.
+- **Interne Begriffe nicht in die Oberfläche** (z. B. „Muskel-Männchen“, „Feature“, „Registry“, „Zyklus“). Gleiche Sache = gleiches Wort in der ganzen App.
+- **Schalten statt erklären:** Was ein Haken/Schalter verändert, zeigt sich sofort im Layout (aufklappen/zuklappen, ein-/ausblenden), nicht durch Text.
+- **Nicht-endgültige Aktionen** (Archivieren, Entfernen aus Liste) ohne Dialog, mit „Rückgängig“. Dialog nur für Endgültiges oder Großes (ganzes Studio).
+- **Optionen-Hauptseite bleibt kurz:** nur Zeilen mit Icon + Titel + Kurzbeschreibung; Details auf Unterseiten.
+- Im Zweifel: **nachfragen** (§0.1) statt eigenen Stil erfinden.
+
+### 4.7 Zahleneingabe
 - **Komma und Punkt werden beide als Dezimaltrenner akzeptiert** (`12,5` = `12.5`). Zentral in `core/util/NumberParser`.
 - Zahlenfelder öffnen die Zifferntastatur; +/− Knöpfe neben Wiederholungen und Gewicht.
 - Leere Felder gibt es im Training nicht: Jeder Satz ist mit Werten vorbelegt (siehe SPEC).
@@ -135,7 +146,7 @@ Weitere feste Regeln:
 ## 5. Optionen- / Feature-Flag-System
 
 - Jede abschaltbare Funktion ist ein Eintrag in **einer** zentralen Registry (`Feature`-Enum in `core/settings/Settings.kt`): Schlüssel, Standardwert, Kategorie, Titel/Beschreibung (i18n).
-- Der Optionen-Reiter wird **aus dieser Registry generiert**, gruppiert nach Kategorie.
+- Der Optionen-Reiter ist eine **kurze Übersicht mit Unterseiten** (`SettingsSection` in `feature/settings`); die Schalter/Regler einer Unterseite werden **aus dieser Registry generiert**, gruppiert nach Kategorie. Neue Kategorie ⇒ passende Unterseite, nicht die Hauptseite verlängern.
 - Code prüft Funktionen ausschließlich über die Registry (`settings.on(Feature.X)`), nie über verstreute Booleans.
 - Neue optionale Funktion ⇒ Registry-Eintrag + Standardwert in SPEC-Tabelle „Optionen“ ⇒ erst dann implementieren.
 

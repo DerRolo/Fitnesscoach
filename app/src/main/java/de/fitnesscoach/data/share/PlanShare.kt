@@ -34,6 +34,8 @@ data class SharedPlan(
     val exercises: List<SharedPlanExercise>,
     /** eigene Übungen des Plans (ohne Foto) */
     val customExercises: List<CustomExerciseEntity> = emptyList(),
+    /** eigene Plan-Ausrüstung (leer = wie Studio) */
+    val equipment: String = "",
 ) {
     companion object { const val FORMAT = "fitnesscoach-plan" }
 }
@@ -66,7 +68,7 @@ class PlanShare(private val context: Context, private val db: AppDatabase, priva
         val pes = dao.planExercisesOnce(planId)
         val customIds = pes.map { it.exerciseId }.toSet()
         return SharedPlan(
-            name = p.name, goal = p.goal,
+            name = p.name, goal = p.goal, equipment = p.equipment,
             exercises = pes.map {
                 SharedPlanExercise(
                     it.exerciseId, it.sets, it.repMin, it.repMax, it.restSec, it.warmupSets,
@@ -106,7 +108,7 @@ class PlanShare(private val context: Context, private val db: AppDatabase, priva
             val existingCustom = dao.allCustom().map { it.id }.toSet()
             plan.customExercises.filter { it.id !in existingCustom }.forEach { dao.upsertCustomExercise(it.copy(imagePath = null, updatedAt = t)) }
             val planId = newId()
-            dao.upsertPlan(PlanEntity(planId, studioId, plan.name, dao.plansOnce(studioId).size, plan.goal, createdAt = t, updatedAt = t))
+            dao.upsertPlan(PlanEntity(planId, studioId, plan.name, dao.plansOnce(studioId).size, plan.goal, createdAt = t, updatedAt = t, equipment = plan.equipment))
             plan.exercises.forEachIndexed { i, e ->
                 dao.upsertPlanExercise(
                     PlanExerciseEntity(

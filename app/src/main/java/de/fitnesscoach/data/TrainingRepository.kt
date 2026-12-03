@@ -87,6 +87,12 @@ class TrainingRepository(
         settings.setActiveStudio(dao.studiosOnce().firstOrNull()?.id)
     }
 
+    suspend fun restoreStudio(id: String) {
+        updateStudio(id) { it.copy(archived = false, sortOrder = dao.studiosOnce().size) }
+        ensureCycle(id)
+        settings.setActiveStudio(id)
+    }
+
     // ======================= Plan =======================
 
     suspend fun createPlan(studioId: String, name: String, goal: Goal = Goal.HYPERTROPHY): String {
@@ -97,8 +103,9 @@ class TrainingRepository(
     }
 
     /** Plan aus dem Generator anlegen. */
-    suspend fun createPlanFrom(studioId: String, name: String, goal: Goal, items: List<GenItem>): String = db.withTransaction {
+    suspend fun createPlanFrom(studioId: String, name: String, goal: Goal, items: List<GenItem>, equipment: Set<String>? = null): String = db.withTransaction {
         val planId = createPlan(studioId, name, goal)
+        if (equipment != null) setPlanEquipment(planId, equipment)
         items.forEachIndexed { i, g ->
             dao.upsertPlanExercise(
                 PlanExerciseEntity(
@@ -144,6 +151,42 @@ class TrainingRepository(
     suspend fun archivePlan(id: String) {
         val p = dao.plan(id) ?: return
         dao.upsertPlan(p.copy(archived = true, updatedAt = now()))
+    }
+
+    /** Plan aus dem Archiv zurückholen – ans Ende des Studios; ist das Studio archiviert, kommt es mit zurück. */
+    suspend fun restorePlan(id: String) {
+        val p = dao.plan(id) ?: return
+        dao.studio(p.studioId)?.takeIf { it.archived }?.let { restoreStudio(it.id) }
+        dao.upsertPlan(p.copy(archived = false, sortOrder = dao.plansOnce(p.studioId).size, updatedAt = now()))
+        settings.setActiveStudio(p.studioId)
+    }
+
+    // ======================= Ausrüstung (SPEC 4.1) =======================
+
+    /** Ausrüstung eines Plans: eigene Auswahl, sonst die des Studios. Leer = alles. */
+    suspend fun planEquipment(planId: String): Set<String> {
+        val p = dao.plan(planId) ?: return emptySet()
+        return parseEquipment(p.equipment).ifEmpty { studioEquipment(p.studioId) }
+    }
+
+    suspend fun studioEquipment(studioId: String): Set<String> = parseEquipment(dao.studio(studioId)?.equipment.orEmpty())
+
+    /** Eigene Ausrüstung für einen Plan; gleich wie Studio oder leer → wieder „wie Studio“. */
+    suspend fun setPlanEquipment(planId: String, eq: Set<String>) {
+        val p = dao.plan(planId) ?: return
+        val studio = studioEquipment(p.studioId)
+        val value = if (eq.isEmpty() || eq == studio || eq.size == de.fitnesscoach.data.exercisedb.ExerciseCatalog.EQUIPMENT.size && studio.isEmpty()) "" else eq.sorted().joinToString(",")
+        dao.upsertPlan(p.copy(equipment = value, updatedAt = now()))
+    }
+
+    /** Gerät zur Studio-Ausrüstung (und ggf. zur eigenen Plan-Ausrüstung) hinzufügen. */
+    suspend fun addEquipment(studioId: String, planId: String?, equipment: String) {
+        val st = studioEquipment(studioId)
+        if (st.isNotEmpty() && equipment !in st) updateStudio(studioId) { it.copy(equipment = (st + equipment).sorted().joinToString(",")) }
+        planId?.let { dao.plan(it) }?.let { p ->
+            val own = parseEquipment(p.equipment)
+            if (own.isNotEmpty() && equipment !in own) dao.upsertPlan(p.copy(equipment = (own + equipment).sorted().joinToString(","), updatedAt = now()))
+        }
     }
 
     suspend fun reorderPlans(ids: List<String>) = db.withTransaction {
@@ -762,6 +805,13 @@ class TrainingRepository(
 
     suspend fun restoreMeasurement(id: String) { dao.measurement(id)?.let { dao.upsertMeasurement(it.copy(deleted = false, updatedAt = now())) } }
 }
+
+/** Ausrüstungs-Liste aus der Datenbank ("barbell,cable"). */
+fun parseEquipment(s: String): Set<String> = s.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+/** Passt eine Übung zur Ausrüstung? Leere Ausrüstung = alles; Körpergewicht passt immer. */
+fun fitsEquipment(exerciseEquipment: String?, available: Set<String>): Boolean =
+    available.isEmpty() || exerciseEquipment == "body only" || (exerciseEquipment ?: "other") in available
 
 /** Messgröße eines Übungsziels. */
 object GoalMetric {

@@ -64,13 +64,27 @@ Aufbau von oben nach unten:
    - Übungszeilen: Bild + Muskel-Symbol, Name, Ausrüstung, darunter „3 Sätze • 8–12 Wdh. • 35,0 kg“, „⋯“ = Aktionsmenü. Erledigte Übung: Bild akzent überblendet mit Haken.
    - Abgeschlossen: zusätzlich Zeile „Zusammenfassung ›“
    - Schwebender Haupt-Knopf **„Training starten“** / **„Fortsetzen“**
-6. Am Ende des Pagers eine Karte **„+ Plan erstellen / Plan generieren“**.
+6. Am Ende des Pagers eine Karte **„+ Plan erstellen / Plan generieren / Plan importieren / Aus dem Archiv (n)“** (Archiv-Knopf nur, wenn etwas archiviert ist).
+- Tipp auf **„Trainingswoche n“** (Titel + Punkte) → Trainings pro Woche einstellen (gleicher Dialog wie im Studio-Menü).
 
 Ziel: Vom App-Start bis „Training läuft“ in **1 Tap**, wenn Studio und nächster Plan stimmen (sonst 1× wischen + 1 Tap).
 
 ### 4.1 Studio
 - Felder: Name, Bild/Farbe, verfügbare Ausrüstung (Mehrfachauswahl, Default: alles), Gewichtsschritte je Ausrüstungstyp (Default siehe 9.4), Gerätestufen-Tabellen.
-- Aktionsmenü Studio: Umbenennen · Bild ändern · Ausrüstung · **Studio kopieren** (inkl. Pläne, Notizen, Einstellungen; Gerätestufen [VORSCHLAG] werden mitkopiert und als „prüfen“ markiert) · Archivieren · Löschen (Bestätigung).
+- **Neues Studio (2.0):** nach dem Namen direkt „Welche Geräte gibt es hier?“ – Raster mit Icons antippen, „Alle wählen“. Nichts gewählt = alles.
+- Aktionsmenü Studio: Umbenennen · Trainings pro Woche · Ausrüstung · Studio kopieren · Woche vorzeitig beenden · **Archiv** (öffnet die Archiv-Seite) · **Studio archivieren** (Bestätigung). Echtes Löschen gibt es nicht – Daten gehen nie verloren.
+
+#### 4.1.1 Ausrüstung als Filter **[FEST, 2.0]**
+- **Wirksame Ausrüstung** eines Plans = eigene Plan-Ausrüstung, sonst die des Studios. Leer = alles. Körpergewicht passt immer.
+- Gilt als **erster Filter** überall, wo Übungen gesucht werden: Plan-Generator, „Plan anpassen“ nach der Woche, Übung hinzufügen/tauschen (Plan und Training) und der Reiter Übungen (aktives Studio). Im Übungs-Browser ist dafür der Filter **„Ausrüstung (n)“** vorbelegt und frei änderbar.
+- Plan-Aktionsmenü **„Ausrüstung“**: eigene Auswahl für diesen Plan (z. B. zusätzliche Geräte), Knopf „Wie Studio“ setzt zurück.
+- Generator: Zeile „Ausrüstung“ (Wie Studio · n Geräte / Eigene Auswahl); eine eigene Auswahl wird beim Speichern zur Plan-Ausrüstung.
+- Wird einem **Plan** eine Übung hinzugefügt bzw. getauscht, deren Gerät nicht zur wirksamen Ausrüstung passt → Dialog „Gerät fehlt im Studio“: **Ausrüstung übernehmen** (Gerät zum Studio und ggf. zur Plan-Auswahl hinzufügen, Übung einfügen) · **Ausrüstung ansehen** (Studio-Ausrüstung öffnen; passt es danach, wird die Übung eingefügt) · **Trotzdem hinzufügen**. Antippen daneben = abbrechen.
+
+#### 4.1.2 Archiv **[FEST, 2.0]**
+- Pläne: Aktionsmenü „Archivieren“ → sofort weg aus der Übersicht, Leiste mit „Rückgängig“. Studios: „Studio archivieren“ mit Bestätigung.
+- Archiv-Seite (Studio-Menü → Archiv, Optionen → Archiv, letzte Pager-Karte): Pläne mit Studioname, darunter Studios. Antippen = zurückholen (Plan ans Ende seines Studios; ist das Studio archiviert, kommt es mit).
+- Archivierte Daten bleiben vollständig erhalten (Sync, Backup, Historie).
 
 ### 4.2 Trainingsplan
 - Felder: Name, Symbol/Bild, Studio, Reihenfolge der Übungen, pro Übung die **Plan-Übungs-Einstellungen**:
@@ -82,7 +96,7 @@ Ziel: Vom App-Start bis „Training läuft“ in **1 Tap**, wenn Studio und näc
   - Notiz zum Plan
 - Diese Einstellungen gehören **zur Übung in diesem Plan**. Dieselbe Übung in einem anderen Plan hat ihre eigenen Einstellungen. **[FEST]**
 - Änderungen während eines Trainings (Satzanzahl, Reihenfolge, hinzugefügte/entfernte/ersetzte Übungen, Pause, Wdh.-Bereich, Einheit) werden **sofort automatisch in den Plan übernommen** und gelten beim nächsten Mal. **[FEST]**
-- Aktionsmenü Plan: Umbenennen · Bearbeiten · **Kopieren** (im selben Studio) · **In anderes Studio kopieren/verschieben** · Archivieren · Löschen (Bestätigung).
+- Aktionsmenü Plan: Umbenennen · Ziel · **Ausrüstung** · Kopieren · In anderes Studio kopieren · Plan teilen · **Archivieren** (mit „Rückgängig“).
 
 ### 4.3 Trainingswoche (Zyklus) **[FEST]**
 **Umschalter „Woche je Studio“ / „Alle Studios zusammen“** (unter dem Wochentitel, sobald es mehr als ein Studio gibt; auch in Optionen):
@@ -238,7 +252,9 @@ Knopf **„Weiter“** → Speichern, Backup, Sync (Sync-Punkt dreht sich) → z
 
 ## 8. Reiter „Optionen“
 
-Generiert aus der Feature-Registry (AI_RULES §5). Gruppen:
+**Aufbau (2.0):** Die Hauptseite ist eine kurze Liste großer Zeilen mit Icon → je eine Unterseite:
+Allgemein (Sprache, Darstellung, Hintergrund) · Training · Pause & Ton · Vorschläge & Erinnerungen · **Health Connect** · Daten & Sync (GitHub, Sicherungen, Übungsbilder) · Archiv · Updates & Info (Updates, Changelog, Version).
+Schalter und Regler der Unterseiten werden aus der Feature-Registry erzeugt (AI_RULES §5). Gruppen:
 
 | Gruppe | Option | Default |
 |---|---|---|
@@ -334,12 +350,12 @@ Chip **„Gerät“** im Übungs-Screen, je Studio und Übung:
 - Aus der Historie gelernt: gemessene Zeit von Haken zu Haken je Übung und Gesamtdauer je Plan (gleitender Mittelwert der letzten 5 Trainings) ersetzen die Defaults schrittweise.
 
 ### 9.8 Plan-Generator
-Eingaben (große Bildknöpfe): **Typ** (Push · Pull · Beine · Ganzkörper · Oberkörper · Unterkörper) **oder Muskeln selbst wählen** · **Dauer** (30/45/60/75/90 min) · **Ziel** optional (Muskelaufbau · Kraft · Ausdauer) · Studio (aktuelles).
+Eingaben (große Bildknöpfe): **Typ** (Push · Pull · Beine · Ganzkörper · Oberkörper · Unterkörper) **oder Haken „Muskelgruppen wählen“** · **Dauer** (30/45/60/75/90 min) · **Ziel** optional (Muskelaufbau · Kraft · Ausdauer) · **Ausrüstung** (4.1.1).
 
-**Muskeln selbst wählen:** Haken setzen → großes Muskel-Männchen (vorne + hinten, mit zwei Fingern zoombar). Muskel antippen zeigt den Namen; 1× = wenig, 2× = mittel, 3× = viel, 4× = aus (Farbe wird kräftiger). Die Auswahl bleibt erhalten, auch wenn der Haken raus ist oder neu gemischt wird. Ein Muskel mit „viel“ kommt öfter dran; Übungen, die mehrere gewählte Muskeln treffen (auch als Hilfsmuskel), werden bevorzugt, Übungen für nicht gewählte Muskeln abgewertet.
+**Muskelgruppen wählen:** Haken setzen → die Typ-Auswahl klappt zu, die Muskelfigur klappt auf (Haken raus → umgekehrt). Kein Erklärtext am Haken. Figur (vorne + hinten, mit zwei Fingern zoombar). Muskel antippen zeigt den Namen; 1× = wenig, 2× = mittel, 3× = viel, 4× = aus (Farbe wird kräftiger). Die Auswahl bleibt erhalten, auch wenn der Haken raus ist oder neu gemischt wird. Ein Muskel mit „viel“ kommt öfter dran; Übungen, die mehrere gewählte Muskeln treffen (auch als Hilfsmuskel), werden bevorzugt, Übungen für nicht gewählte Muskeln abgewertet.
 Ablauf:
 1. Muskelgruppen nach Typ (Push = Brust, Schultern vorne/seitlich, Trizeps; Pull = Rücken, Bizeps, hintere Schulter; Beine = Quadrizeps, Beinbeuger, Gesäß, Waden; Ganzkörper = je 1 Grundübung pro großer Gruppe …).
-2. Nur Übungen mit im Studio verfügbarer Ausrüstung.
+2. Nur Übungen mit verfügbarer Ausrüstung (4.1.1).
 3. Bevorzugt Übungen, die schon trainiert wurden (Historie) und Favoriten; sonst bekannte Standardübungen (Liste in Config).
 4. Erst Grundübungen, dann Isolation; Satzanzahl/Wdh./Pause nach Ziel.
 4a. Reihenfolge: innerhalb von Grund- bzw. Isolationsübungen am **selben Gerät bleiben** (Kabelzug → Kabelzug). Beim Ganzkörper-Training stattdessen Ober- und Unterkörper abwechseln.
@@ -456,10 +472,10 @@ Optionen → Health Connect (eigener Screen): Zugriff verwalten · Alle aktivier
 
 ## 16. Etappenplan **[erledigt]**
 
-Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version); **1.7** setzt das erste Feedback aus dem Test um, **1.8** bringt die gemeinsame Trainingswoche und Health Connect, **1.9** die ersten Roadmap-Punkte (Muskel-Belastung, leichte Woche, Ziele, Körpermaße, Export, Studio-Statistik, Puls und Schritte) (siehe CHANGELOG).
+Alle Etappen 1.0–1.6 sind zusammen als **Version 1.6** umgesetzt (erste veröffentlichte Version); **1.7** setzt das erste Feedback aus dem Test um, **1.8** bringt die gemeinsame Trainingswoche und Health Connect, **1.9** die ersten Roadmap-Punkte (Muskel-Belastung, leichte Woche, Ziele, Körpermaße, Export, Studio-Statistik, Puls und Schritte), **2.0** Ausrüstung als Filter, Archiv und die neu gegliederten Optionen (siehe CHANGELOG).
 Grundgerüst, Ersteinrichtung, Studios/Pläne/Training, Pausentimer, Update-Pop-up · GitHub-Sync + lokale Backups · Fortschritt, Rekorde, Historie, Körpergewicht · Progression, RIR, lbs, Gerätestufen, Notizen · Kopieren, Aufwärmsätze, eigene Übungen mit Foto · Wiedereinstieg, Vorschlagskarten, Erinnerungen · Plan-Generator, gelernte Dauer · Hintergründe, deutsche Anleitungen für alle Übungen.
 
-Weitere Versionen (2.0 …) nur nach neuen Wünschen; Ideen sammelt docs/ROADMAP.md.
+Weitere Versionen (2.1 …) nur nach neuen Wünschen; Ideen sammelt docs/ROADMAP.md.
 
 ---
 

@@ -67,24 +67,7 @@ fun StudioEquipmentDialog(s: StudioEntity, onSave: (Set<String>, Map<String, Dou
         title = { Text(stringResource(R.string.studio_equipment), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExerciseCatalog.EQUIPMENT.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { k ->
-                            val on = k in selected
-                            Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(Dim.fieldRadius))
-                                    .background(if (on) c.accent.copy(alpha = 0.25f) else c.field)
-                                    .border(2.dp, if (on) c.accent else c.field, RoundedCornerShape(Dim.fieldRadius))
-                                    .clickable { selected = if (on) selected - k else selected + k }.padding(6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Box(Modifier.size(36.dp)) { EquipmentIcon(k) }
-                                Text(Labels.equipment(k), fontSize = 12.sp, color = c.text, maxLines = 2)
-                            }
-                        }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+                de.fitnesscoach.feature.common.EquipmentGrid(selected) { k -> selected = if (k in selected) selected - k else selected + k }
                 Text(stringResource(R.string.weight_steps), color = c.text, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 stepKeys.forEach { k ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
