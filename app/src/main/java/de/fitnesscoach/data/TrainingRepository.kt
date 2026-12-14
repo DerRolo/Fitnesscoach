@@ -670,6 +670,17 @@ class TrainingRepository(
         dao.upsertSession(s.copy(status = SessionStatus.PAUSED, activeMillis = s.elapsed(t), resumedAt = null, updatedAt = t))
     }
 
+    /** Training verlassen ohne Pause (Zurück, App zu) → nach 2 h ohne Satz rückwirkend ab letzter Aktivität pausieren. */
+    suspend fun pauseIfIdle(maxIdleMs: Long = 2 * 60 * 60 * 1000L) {
+        val s = dao.activeSessionOnce() ?: return
+        val from = s.resumedAt ?: return
+        if (s.status != SessionStatus.RUNNING) return
+        val last = maxOf(from, dao.lastDoneAt(s.id) ?: 0L)
+        val t = now()
+        if (t - last < maxIdleMs) return
+        dao.upsertSession(s.copy(status = SessionStatus.PAUSED, activeMillis = s.activeMillis + (last - from), resumedAt = null, updatedAt = t))
+    }
+
     suspend fun resume(sessionId: String) {
         val s = dao.sessionOnce(sessionId) ?: return
         if (s.status != SessionStatus.PAUSED) return

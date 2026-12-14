@@ -13,13 +13,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import de.fitnesscoach.core.designsystem.Fc
 import de.fitnesscoach.core.designsystem.FitnessTheme
 import de.fitnesscoach.core.settings.AppSettings
 import de.fitnesscoach.feature.nav.AppRoot
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class MainActivity : AppCompatActivity() {
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { (application as FitnessApp).container.repo.pauseIfIdle() }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

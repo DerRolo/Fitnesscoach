@@ -163,6 +163,9 @@ interface FitnessDao {
     @Query("DELETE FROM set_entry WHERE sessionExerciseId IN (SELECT id FROM session_exercise WHERE sessionId = :sessionId)")
     suspend fun deleteSetsOfSession(sessionId: String)
 
+    @Query("SELECT MAX(doneAt) FROM set_entry WHERE sessionExerciseId IN (SELECT id FROM session_exercise WHERE sessionId = :sessionId)")
+    suspend fun lastDoneAt(sessionId: String): Long?
+
     /** Arbeitssätze der Übung aus abgeschlossenen Trainings (ohne Testsätze), neueste zuerst. */
     @Query(
         """SELECT ss.id AS sessionId, ss.startedAt AS startedAt, s.reps AS reps, s.weightKg AS weightKg, s.rir AS rir, ss.comeback AS comeback
