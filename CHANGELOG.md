@@ -3,6 +3,10 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.3] – 2026-12-14
+### Behoben
+- Trainingszeit lief nach Verlassen des Trainings (Zurück-Pfeil, App geschlossen) tagelang weiter. Läuft ein Training 2 Stunden ohne abgehakten Satz, pausiert die App es beim nächsten Öffnen automatisch. Die Zeit zählt nur bis zum letzten Satz. Weiter geht es erst mit „Training fortsetzen“. Ein schon hängendes Training wird so ebenfalls korrigiert.
+
 ## [2.2] – 2026-12-14
 ### Neu
 - Training als Datei speichern: In der Trainings-Zusammenfassung gibt es den Knopf „Training als Datei speichern“. Die Datei (TCX) enthält Startzeit, Dauer, Ø- und Max-Puls. Sie lässt sich in Strava oder Garmin Connect hochladen. Die App lädt nichts selbst hoch und schickt keine Daten an Dritte.
