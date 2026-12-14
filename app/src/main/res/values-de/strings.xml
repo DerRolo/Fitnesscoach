@@ -42,8 +42,6 @@
     <string name="delete">Löschen</string>
     <string name="delete_plan_q">„%1$s“ löschen?</string>
     <string name="delete_plan_text">Der Plan wird ausgeblendet. Bisherige Trainings bleiben in der Historie.</string>
-    <string name="delete_studio_q">„%1$s“ löschen?</string>
-    <string name="delete_studio_text">Das Studio wird ausgeblendet. Bisherige Trainings bleiben in der Historie.</string>
     <string name="difficulty">Schwierigkeit</string>
     <string name="discard_training">Training verwerfen</string>
     <string name="discard_training_q">Training verwerfen?</string>

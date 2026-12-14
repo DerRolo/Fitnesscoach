@@ -1,9 +1,12 @@
-# Baut bei jedem Push auf main. Ist die Version aus version.properties noch nicht veröffentlicht,
+# Baut bei jedem Push auf main (und prüft Pull Requests ohne Release). Ist die Version aus version.properties noch nicht veröffentlicht,
 # wird eine signierte Release-APK als GitHub-Release (Tag vX.Y) angelegt.
 name: Build & Release
 
 on:
   push:
+    branches: [ main ]
+  # Prüf-Build für Pull Requests: baut und testet nur, veröffentlicht nie
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
 
@@ -69,7 +72,7 @@ jobs:
           retention-days: 14
 
       - name: Changelog-Abschnitt extrahieren
-        if: steps.ver.outputs.exists == 'false' && steps.ks.outputs.ok == 'true'
+        if: github.event_name != 'pull_request' && steps.ver.outputs.exists == 'false' && steps.ks.outputs.ok == 'true'
         run: |
           V="${{ steps.ver.outputs.version }}"
           awk -v v="$V" '
@@ -80,7 +83,7 @@ jobs:
           [ -s notes.md ] || echo "Version $V" > notes.md
 
       - name: Release anlegen
-        if: steps.ver.outputs.exists == 'false' && steps.ks.outputs.ok == 'true'
+        if: github.event_name != 'pull_request' && steps.ver.outputs.exists == 'false' && steps.ks.outputs.ok == 'true'
         run: gh release create "v${{ steps.ver.outputs.version }}" out/*.apk --title "Fitnesscoach ${{ steps.ver.outputs.version }}" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
