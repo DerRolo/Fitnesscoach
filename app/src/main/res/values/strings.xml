@@ -43,8 +43,6 @@
     <string name="delete">Delete</string>
     <string name="delete_plan_q">Delete \"%1$s\"?</string>
     <string name="delete_plan_text">The plan will be hidden. Past workouts stay in the history.</string>
-    <string name="delete_studio_q">Delete \"%1$s\"?</string>
-    <string name="delete_studio_text">The gym will be hidden. Past workouts stay in the history.</string>
     <string name="difficulty">Difficulty</string>
     <string name="discard_training">Discard workout</string>
     <string name="discard_training_q">Discard workout?</string>
