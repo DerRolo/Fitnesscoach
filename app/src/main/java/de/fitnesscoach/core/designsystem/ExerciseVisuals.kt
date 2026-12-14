@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,16 +77,22 @@ fun ExerciseImage(
     }
     val images = (exercise?.customImage?.let { listOf(java.io.File(it)) } ?: exercise?.images.orEmpty().map { catalog.imageFile(it) })
         .filter { it.exists() }
-    Box(modifier.background(if (c.isDark) Color(0xFF2A2A2A) else Color(0xFFE4E7EA)), contentAlignment = Alignment.Center) {
+    // Katalogfotos haben weißen Hintergrund: mit der Fläche multiplizieren, dann verschwindet das Weiß.
+    // Im Dunkelmodus liegt das Foto auf einer gedämpft hellen Fläche (dunkel × Foto wäre fast schwarz).
+    val catalogPhoto = images.isNotEmpty() && exercise?.customImage == null
+    val surface = if (!catalogPhoto) (if (c.isDark) Color(0xFF2A2A2A) else Color(0xFFE4E7EA))
+        else if (c.isDark) Color(0xFFC4C9CD) else Color(0xFFE4E7EA)
+    val photoFilter = if (catalogPhoto) ColorFilter.tint(surface, BlendMode.Multiply) else null
+    Box(modifier.background(surface), contentAlignment = Alignment.Center) {
         if (images.isEmpty()) {
             Icon(Icons.Filled.FitnessCenter, null, tint = c.textDim, modifier = Modifier.size(36.dp))
         } else if (!animate || images.size < 2) {
-            AsyncImage(model = images.first(), contentDescription = null, contentScale = contentScale, modifier = Modifier.fillMaxSize())
+            AsyncImage(model = images.first(), contentDescription = null, contentScale = contentScale, colorFilter = photoFilter, modifier = Modifier.fillMaxSize())
         } else {
             var idx by remember { mutableIntStateOf(0) }
             LaunchedEffect(exercise?.id) { while (true) { delay(1200); idx = (idx + 1) % images.size } }
             Crossfade(targetState = idx, label = "img") { i ->
-                AsyncImage(model = images[i], contentDescription = null, contentScale = contentScale, modifier = Modifier.fillMaxSize())
+                AsyncImage(model = images[i], contentDescription = null, contentScale = contentScale, colorFilter = photoFilter, modifier = Modifier.fillMaxSize())
             }
         }
     }
@@ -110,19 +118,19 @@ fun ExerciseRow(
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.cardRadius)).background(c.card)
             .then(if (click != null) Modifier.clickable(onClick = click) else Modifier)
-            .padding(12.dp)
+            .padding(Dim.innerPad)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(imageSize)) {
-                ExerciseImage(exercise, catalog, Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)))
+                ExerciseImage(exercise, catalog, Modifier.fillMaxSize().clip(RoundedCornerShape(Dim.cardRadius - Dim.innerPad)))
                 if (done) {
-                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(c.accent.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Dim.cardRadius - Dim.innerPad)).background(c.accent.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(44.dp))
                     }
                 } else if (exercise != null && exercise.primary.isNotEmpty() && (LocalPhotoImages.current || exercise.customImage != null)) {
                     Box(
                         Modifier.align(Alignment.BottomEnd).size(imageSize * 0.42f)
-                            .clip(RoundedCornerShape(10.dp)).background(c.card).border(1.dp, c.field, RoundedCornerShape(10.dp)).padding(2.dp)
+                            .clip(RoundedCornerShape(10.dp)).background(c.card).border(1.dp, c.hairline, RoundedCornerShape(10.dp)).padding(2.dp)
                     ) {
                         MuscleMap(exercise.primary, emptyList(), Modifier.fillMaxSize(), sides = listOf(bestSide(exercise.primary)))
                     }

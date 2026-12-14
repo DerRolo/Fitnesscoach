@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.common
 
+import de.fitnesscoach.core.designsystem.dialogEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,7 +81,7 @@ fun EquipmentDialog(
     var selected by remember { mutableStateOf(initial) }
     val all = ExerciseCatalog.EQUIPMENT.toSet()
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

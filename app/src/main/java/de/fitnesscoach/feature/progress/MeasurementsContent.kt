@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.progress
 
+import de.fitnesscoach.core.designsystem.fadingEdges
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -91,7 +92,8 @@ fun MeasurementsContent(modifier: Modifier) {
 
     LockedLazyColumn(modifier, contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val scroll = rememberScrollState()
+            Row(Modifier.fillMaxWidth().fadingEdges(scroll).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MeasureKind.entries.forEachIndexed { i, k ->
                     val sel = i == kindIdx
                     val has = all.any { it.kind == k.key }

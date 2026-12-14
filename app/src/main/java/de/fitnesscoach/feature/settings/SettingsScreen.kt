@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.settings
 
+import de.fitnesscoach.core.designsystem.dialogEdge
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
@@ -339,7 +340,7 @@ fun RepoDialog(onDismiss: () -> Unit) {
     val hasToken = token.isNotBlank() || container.tokens.token != null
     val ready = o.isNotEmpty() && n.isNotEmpty() && hasToken && !busy
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.github_repo), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

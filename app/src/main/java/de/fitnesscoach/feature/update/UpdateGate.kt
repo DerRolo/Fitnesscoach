@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.update
 
+import de.fitnesscoach.core.designsystem.dialogEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -81,7 +82,7 @@ fun UpdateGate() {
     val close = { UpdateState.offered.value = null; UpdateState.result.value = null; UpdateState.dialogVisible = false }
     AlertDialog(
         onDismissRequest = { if (!busy) close() },
-        containerColor = c.card,
+        containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.update_available, info.version), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

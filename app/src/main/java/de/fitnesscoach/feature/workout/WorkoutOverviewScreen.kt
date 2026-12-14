@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.workout
 
+import de.fitnesscoach.core.designsystem.IconSwap
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -263,7 +264,7 @@ fun TrainingControlBar(vm: WorkoutViewModel, nav: NavHostController, sessionId: 
             Modifier.fillMaxWidth().background(c.accent).clickable { open = !open }.heightIn(min = 34.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp, stringResource(R.string.training_controls), tint = c.onAccent)
+            IconSwap(open) { Icon(if (it) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp, stringResource(R.string.training_controls), tint = c.onAccent) }
         }
         if (open) {
             Row(Modifier.fillMaxWidth().padding(Dim.pad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

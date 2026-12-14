@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.home
 
+import de.fitnesscoach.core.designsystem.fadingEdges
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -375,7 +376,8 @@ fun HomeScreen(nav: NavHostController) {
 @Composable
 private fun StudioBar(studios: List<StudioEntity>, selected: String?, onSelect: (StudioEntity) -> Unit, onLong: (StudioEntity) -> Unit, onAdd: () -> Unit) {
     val c = Fc.colors
-    LazyRow(contentPadding = PaddingValues(horizontal = Dim.pad), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val rowState = rememberLazyListState()
+    LazyRow(state = rowState, modifier = Modifier.fadingEdges(rowState), contentPadding = PaddingValues(horizontal = Dim.pad), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(studios, key = { it.id }) { s ->
             val sel = s.id == selected
             Row(

@@ -27,7 +27,13 @@ data class FcColors(
     val accent: Color,
     val onAccent: Color,
     val positive: Color,
+    val onPositive: Color,
     val danger: Color,
+    val onDanger: Color,
+    /** Dialoge/Menüs: eine Stufe heller als Karten (Tiefe im Dunkelmodus über Flächen statt Schatten). */
+    val raised: Color,
+    /** Feine Rahmen/Trennlinien: halbtransparent, passt auf jede Fläche. */
+    val hairline: Color,
     val text: Color,
     val textDim: Color,
     val muscleTarget: Color,
@@ -39,15 +45,18 @@ data class FcColors(
 private val DarkFc = FcColors(
     background = Color(0xFF0B0B0B), card = Color(0xFF1E1E1E), field = Color(0xFF2C2C2C),
     accent = Color(0xFF5FD0DC), onAccent = Color(0xFF06262A), positive = Color(0xFF22C55E),
-    danger = Color(0xFFE5737F), text = Color(0xFFF2F2F2), textDim = Color(0xFF9A9A9A),
+    onPositive = Color(0xFF052E16), danger = Color(0xFFE5737F), onDanger = Color(0xFF2A0A0E),
+    raised = Color(0xFF262626), hairline = Color.White.copy(alpha = 0.10f), text = Color(0xFFF2F2F2), textDim = Color(0xFF9A9A9A),
     muscleTarget = Color(0xFF5FD0DC), muscleHelper = Color(0xFF3B7F87), muscleOff = Color(0xFF3A3A3A),
     isDark = true,
 )
 
 private val LightFc = FcColors(
     background = Color(0xFFF4F5F6), card = Color(0xFFFFFFFF), field = Color(0xFFE9ECEE),
-    accent = Color(0xFF1FA3B2), onAccent = Color(0xFFFFFFFF), positive = Color(0xFF16A34A),
-    danger = Color(0xFFD14354), text = Color(0xFF111111), textDim = Color(0xFF6B6B6B),
+    accent = Color(0xFF15737D), onAccent = Color(0xFFFFFFFF), positive = Color(0xFF15803D),
+    onPositive = Color(0xFFFFFFFF), danger = Color(0xFFB8323F), onDanger = Color(0xFFFFFFFF),
+    raised = Color(0xFFFFFFFF), hairline = Color.Black.copy(alpha = 0.10f),
+    text = Color(0xFF111111), textDim = Color(0xFF636363),
     muscleTarget = Color(0xFF1FA3B2), muscleHelper = Color(0xFF8FD3DB), muscleOff = Color(0xFFD5D9DC),
     isDark = false,
 )
@@ -59,6 +68,8 @@ object Dim {
     val fieldRadius = 16.dp
     val pad = 16.dp
     val gap = 12.dp
+    /** Innenabstand kleiner Karten (Übungszeile); innerer Radius = cardRadius - innerPad. */
+    val innerPad = 12.dp
 }
 
 val LocalFc = staticCompositionLocalOf { DarkFc }
