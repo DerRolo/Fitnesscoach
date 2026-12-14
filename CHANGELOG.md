@@ -3,10 +3,7 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
-## [2.3] – 2026-12-14
-### Behoben
-- Trainingszeit lief nach Verlassen des Trainings (Zurück-Pfeil, App geschlossen) tagelang weiter. Läuft ein Training 2 Stunden ohne abgehakten Satz, pausiert die App es beim nächsten Öffnen automatisch. Die Zeit zählt nur bis zum letzten Satz. Weiter geht es erst mit „Training fortsetzen“. Ein schon hängendes Training wird so ebenfalls korrigiert.
-
+## [2.4] – 2026-12-14
 ### Geändert
 - Design-Feinschliff: Im hellen Modus sind Akzent, Grün, Rot und graue Schrift etwas dunkler und damit besser lesbar (Kontrast überall mindestens 4,5:1). Die Schrift auf grünen und roten Flächen ist im dunklen Modus dunkel statt weiß.
 - Dialoge liegen eine Stufe heller als Karten und haben eine feine Kante. Rahmen sind halbtransparent statt grau.
@@ -17,6 +14,10 @@ Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „I
 
 ### Intern
 - Neue Tokens `onPositive`, `onDanger`, `raised`, `hairline`, `Dim.innerPad`; neue Helfer `dialogEdge()`, `fadingEdges()`, `IconSwap` in `core/designsystem/Polish.kt`.
+
+## [2.3] – 2026-12-14
+### Behoben
+- Trainingszeit lief nach Verlassen des Trainings (Zurück-Pfeil, App geschlossen) tagelang weiter. Läuft ein Training 2 Stunden ohne abgehakten Satz, pausiert die App es beim nächsten Öffnen automatisch. Die Zeit zählt nur bis zum letzten Satz. Weiter geht es erst mit „Training fortsetzen“. Ein schon hängendes Training wird so ebenfalls korrigiert.
 
 ## [2.2] – 2026-12-14
 ### Neu
