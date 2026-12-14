@@ -3,6 +3,13 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.2] – 2026-12-14
+### Neu
+- Training als Datei speichern: In der Trainings-Zusammenfassung gibt es den Knopf „Training als Datei speichern“. Die Datei (TCX) enthält Startzeit, Dauer, Ø- und Max-Puls. Sie lässt sich in Strava oder Garmin Connect hochladen. Die App lädt nichts selbst hoch und schickt keine Daten an Dritte.
+
+### Intern
+- Neue Klasse `SessionExport` (TCX-Erzeugung ohne zusätzliche Bibliothek). Keine Datenbankänderung, Version bleibt bei 6.
+
 ## [2.1] – 2026-12-03
 ### Neu
 - Pläne endgültig löschen: Plan-Menü → „Löschen“ fragt „Endgültig löschen“ oder „Nur archivieren“. Im Archiv lassen sich Pläne ebenfalls löschen (Mülleimer). Erledigte Trainings bleiben in der Historie.

@@ -91,6 +91,17 @@ fun SummaryScreen(nav: NavHostController, sessionId: String, fresh: Boolean) {
 
     var askDelete by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val exportDone = stringResource(R.string.export_done)
+    val exportFailed = stringResource(R.string.export_failed)
+    val snackbar = de.fitnesscoach.feature.nav.LocalSnackbar.current
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/xml"),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val ok = runCatching { container.sessionExport.writeTcx(sessionId, uri) }.getOrDefault(false)
+            snackbar.showSnackbar(if (ok) exportDone else exportFailed)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         if (!fresh) ScreenHeader(session?.planName ?: "", onBack = { nav.popBackStack() }) {
             androidx.compose.material3.IconButton(onClick = {
@@ -133,6 +144,13 @@ fun SummaryScreen(nav: NavHostController, sessionId: String, fresh: Boolean) {
                 BigTile(Icons.Filled.LocalFireDepartment, stringResource(R.string.streak_weeks, streak.weeks), stringResource(R.string.week_secured), Color(0xFFFF8A00))
             }
             item { RecordList(s.records, lang) }
+            item {
+                de.fitnesscoach.core.designsystem.SecondaryButton(stringResource(R.string.export_session), Modifier.fillMaxWidth()) {
+                    val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.US)
+                        .format(Date(session?.startedAt ?: System.currentTimeMillis()))
+                    runCatching { exportLauncher.launch("fitnesscoach_$stamp.tcx") }
+                }
+            }
             if (fresh) item {
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton(stringResource(R.string.next)) { nav.popBackStack(Routes.MAIN, false) }

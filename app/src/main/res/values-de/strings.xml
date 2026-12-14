@@ -499,6 +499,7 @@
     <string name="export_csv_hint">Für Excel, LibreOffice oder Google Tabellen. Eine Zeile pro Satz.</string>
     <string name="export_done">Export gespeichert</string>
     <string name="export_failed">Export fehlgeschlagen</string>
+    <string name="export_session">Training als Datei speichern</string>
     <string name="share_plan">Plan teilen</string>
     <string name="import_plan">Plan importieren</string>
     <string name="plan_imported">Plan „%1$s“ importiert</string>

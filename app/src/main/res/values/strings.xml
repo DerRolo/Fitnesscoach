@@ -500,6 +500,7 @@
     <string name="export_csv_hint">For Excel, LibreOffice or Google Sheets. One row per set.</string>
     <string name="export_done">Export saved</string>
     <string name="export_failed">Export failed</string>
+    <string name="export_session">Save training as file</string>
     <string name="share_plan">Share plan</string>
     <string name="import_plan">Import plan</string>
     <string name="plan_imported">Plan “%1$s” imported</string>

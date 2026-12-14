@@ -228,6 +228,7 @@ Knopf **„Weiter“** → Speichern, Backup, Sync (Sync-Punkt dreht sich) → z
 - Rekord-Punkte als 🏆 markiert. Wiedereinstiegs-Trainings je nach Option ausgeblendet/grau.
 - **Übersicht:** Streak, Trainings pro Woche (Balken), Volumen pro Woche, **Muskel-Belastung** (7.3), **Ziele** (7.4), **Studio-Statistik** (je Studio: Trainings gesamt/30 Tage, Ø Dauer, meist genutzter Wochentag + Tageszeit, Ø Puls), **CSV-Export** aller Sätze (13.4).
 - **Historie:** Liste aller Trainings (Monats-Scrollbar). Tippen → Detail, im Aktionsmenü **Bearbeiten** (Sätze nachträglich korrigieren) und Löschen.
+- **Training als Datei (2.2):** Auf der Trainings-Zusammenfassung „Training als Datei speichern“ → TCX-Datei mit Startzeit, Dauer, Ø- und Max-Puls sowie dem Plannamen. Zum manuellen Hochladen in Strava oder Garmin Connect gedacht. Einzelne Sätze stehen nicht drin. Kein automatischer Upload, keine Weitergabe an Dritte.
 - **Körper** mit Unter-Reitern **Gewicht · Maße · Schritte** (Schritte nur mit Health-Connect-Freigabe, 13.3).
 - **Körpergewicht:** Karte mit „Aktuelles Gewicht“, optional **Zielgewicht** (gestrichelte Linie im Plot), Knopf „Aktualisieren“ (Eintrag Datum + kg; Komma/Punkt). Plot mit Auswahl Tageswerte/Wochenmittel und Zeitraum.
 
