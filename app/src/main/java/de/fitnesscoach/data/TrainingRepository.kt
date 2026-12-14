@@ -87,6 +87,22 @@ class TrainingRepository(
         settings.setActiveStudio(dao.studiosOnce().firstOrNull()?.id)
     }
 
+    /** Studio endgültig löschen: Pläne, Zyklen, Trainings (mit Sätzen), Notizen, Geräte-Stufen. Übungen, Gewicht, Ziele bleiben. */
+    suspend fun deleteStudio(id: String) {
+        db.withTransaction {
+            dao.deleteSetsOfStudio(id)
+            dao.deleteSessionExercisesOfStudio(id)
+            dao.deleteSessionsOfStudio(id)
+            dao.deletePlanExercisesOfStudio(id)
+            dao.deletePlansOfStudio(id)
+            dao.deleteCyclesOfStudio(id)
+            dao.deleteNotesOfStudio(id)
+            dao.deleteDeviceScalesOfStudio(id)
+            dao.deleteStudio(id)
+        }
+        if (settings.current().activeStudioId == id) settings.setActiveStudio(dao.studiosOnce().firstOrNull()?.id)
+    }
+
     suspend fun restoreStudio(id: String) {
         val order = dao.studiosOnce().size
         updateStudio(id) { it.copy(archived = false, sortOrder = order) }

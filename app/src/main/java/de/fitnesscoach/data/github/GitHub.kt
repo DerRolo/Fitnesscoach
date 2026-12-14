@@ -106,7 +106,7 @@ class GitHubClient(private val http: OkHttpClient) {
     }
 
     /** Alle Dateien in einem Commit hochladen; gibt den neuen Commit-SHA zurück. */
-    fun commitFiles(repo: String, token: String, branch: String, headSha: String, files: Map<String, String>, message: String): String {
+    fun commitFiles(repo: String, token: String, branch: String, headSha: String, files: Map<String, String>, message: String, deletions: Collection<String> = emptyList()): String {
         val baseTree = call(token, "GET", "repos/$repo/git/commits/$headSha")?.get("tree")?.jsonObject?.get("sha")?.jsonPrimitive?.contentOrNull
             ?: throw GitHubException(404, "Commit fehlt")
         val newTree = call(token, "POST", "repos/$repo/git/trees", buildJsonObject {
@@ -114,6 +114,10 @@ class GitHubClient(private val http: OkHttpClient) {
             put("tree", buildJsonArray {
                 files.forEach { (path, content) ->
                     add(buildJsonObject { put("path", path); put("mode", "100644"); put("type", "blob"); put("content", content) })
+                }
+                // sha = null entfernt die Datei aus dem Baum (bleibt in der Git-Historie)
+                deletions.forEach { path ->
+                    add(buildJsonObject { put("path", path); put("mode", "100644"); put("type", "blob"); put("sha", null as String?) })
                 }
             })
         })?.get("sha")?.jsonPrimitive?.contentOrNull ?: throw GitHubException(500, "Tree fehlgeschlagen")

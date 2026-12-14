@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Healing
-import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.FileOpen
@@ -736,8 +735,21 @@ private fun StudioActions(vm: HomeViewModel, nav: NavHostController, s: StudioEn
     var perWeek by remember { mutableStateOf(false) }
     var equipment by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
+    var askExport by remember { mutableStateOf(0) } // Anzahl Trainings, > 0 → vor dem Löschen Export anbieten
+    var exporting by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(true) }
     val copySuffix = stringResource(R.string.copy_suffix)
+    val lang = LocalSettings.current.language
+    val scope = rememberCoroutineScope()
+    val snackbar = de.fitnesscoach.feature.nav.LocalSnackbar.current
+    val exportFailed = stringResource(R.string.export_failed)
+    val csvLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        // abgebrochen → nichts löschen
+        if (uri != null) vm.deleteStudio(s.id, uri, lang) { vm.viewModelScope.launch { snackbar.showSnackbar(exportFailed) } }
+        exporting = false; onDone()
+    }
     if (sheet) {
         ActionSheet(
             title = s.name,
@@ -748,7 +760,7 @@ private fun StudioActions(vm: HomeViewModel, nav: NavHostController, s: StudioEn
                 SheetAction(stringResource(R.string.copy_studio), Icons.Filled.ContentCopy) { copy = true },
                 SheetAction(stringResource(R.string.end_week_early), Icons.Filled.Flag) { onEndWeek(); onDone() },
                 SheetAction(stringResource(R.string.archive_open), Icons.Filled.Inventory2) { nav.navigate(Routes.ARCHIVE); onDone() },
-                SheetAction(stringResource(R.string.archive_studio), Icons.Filled.Archive) { delete = true },
+                SheetAction(stringResource(R.string.delete_studio), Icons.Filled.Delete, danger = true) { delete = true },
             ),
             onDismiss = { sheet = false },
         )
@@ -758,13 +770,34 @@ private fun StudioActions(vm: HomeViewModel, nav: NavHostController, s: StudioEn
     if (copy) TextInputDialog(stringResource(R.string.copy_studio), s.name + copySuffix, stringResource(R.string.copy),
         onConfirm = { vm.copyStudio(s.id, it); onDone() }, onDismiss = onDone)
     if (perWeek) WeekTargetDialog(vm, s, planCount, onDone)
+    // Löschen: endgültig (lokal + Daten-Repo) oder doch nur archivieren
     if (delete) ConfirmDialog(
-        title = stringResource(R.string.archive_studio_q, s.name), text = stringResource(R.string.archive_studio_text),
-        confirm = stringResource(R.string.archive_studio), dismiss = stringResource(R.string.cancel),
-        onConfirm = { vm.archiveStudio(s.id); onDone() }, onDismiss = onDone,
+        title = stringResource(R.string.delete_studio_q, s.name), text = stringResource(R.string.delete_studio_text),
+        confirm = stringResource(R.string.delete_forever), dismiss = stringResource(R.string.cancel), danger = true,
+        onConfirm = {
+            scope.launch {
+                val n = vm.finishedCount(s.id)
+                if (n > 0) askExport = n else { vm.deleteStudio(s.id); onDone() }
+                delete = false // erst danach, sonst schließt sich das Menü vorher
+            }
+        },
+        onDismiss = onDone,
+        extra = stringResource(R.string.archive_instead) to { vm.archiveStudio(s.id); onDone() },
+    )
+    if (askExport > 0) ConfirmDialog(
+        title = stringResource(R.string.export_before_delete_q), text = stringResource(R.string.export_before_delete_text, askExport),
+        confirm = stringResource(R.string.export_and_delete), dismiss = stringResource(R.string.cancel),
+        onConfirm = {
+            askExport = 0; exporting = true
+            val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+            val name = s.name.replace(Regex("[^\\p{L}\\p{N}_-]"), "_").take(30)
+            if (runCatching { csvLauncher.launch("fitnesscoach_${name}_$day.csv") }.isFailure) { exporting = false; onDone() }
+        },
+        onDismiss = onDone,
+        extra = stringResource(R.string.delete_without_export) to { vm.deleteStudio(s.id); onDone() },
     )
     if (equipment) StudioEquipmentDialog(s, onSave = { eq, steps -> vm.setStudioEquipment(s.id, eq, steps); onDone() }, onDismiss = onDone)
-    if (!sheet && !rename && !copy && !perWeek && !delete && !equipment) onDone()
+    if (!sheet && !rename && !copy && !perWeek && !delete && askExport == 0 && !exporting && !equipment) onDone()
 }
 
 /** Trainings pro Woche – im Studio-Menü und per Tipp auf „Trainingswoche“. */

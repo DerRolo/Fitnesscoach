@@ -520,6 +520,13 @@
     <string name="archive_studio">Studio archivieren</string>
     <string name="archive_studio_q">„%1$s“ archivieren?</string>
     <string name="archive_studio_text">Studio und Pläne verschwinden aus der Übersicht, die Historie bleibt. Zurückholen über Archiv.</string>
+    <string name="delete_studio">Studio löschen</string>
+    <string name="delete_studio_q">„%1$s“ löschen?</string>
+    <string name="delete_studio_text">Löscht das Studio mit allen Plänen, Trainings, Notizen und Geräte-Stufen – auf diesem Handy und im GitHub-Daten-Repo. Das lässt sich nicht rückgängig machen. Übungen, Körpergewicht, Maße und Ziele bleiben.</string>
+    <string name="export_before_delete_q">Trainingsverlauf vorher speichern?</string>
+    <string name="export_before_delete_text">In diesem Studio gibt es %1$d Trainings. Vor dem Löschen als CSV-Datei speichern (Excel, andere Apps)?</string>
+    <string name="export_and_delete">Speichern und löschen</string>
+    <string name="delete_without_export">Ohne Speichern löschen</string>
     <string name="plan_archived">„%1$s“ archiviert</string>
     <string name="from_archive">Aus dem Archiv (%1$d)</string>
     <string name="restored">„%1$s“ ist zurück</string>

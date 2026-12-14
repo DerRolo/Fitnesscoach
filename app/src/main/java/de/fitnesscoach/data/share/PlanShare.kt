@@ -122,9 +122,9 @@ class PlanShare(private val context: Context, private val db: AppDatabase, priva
         return plan.name
     }
 
-    /** Alle erledigten Sätze als CSV (Semikolon, für Excel/LibreOffice). */
-    suspend fun writeCsv(uri: Uri, lang: String) = withContext(Dispatchers.IO) {
-        val sessions = dao.allSessions().filter { it.status == SessionStatus.FINISHED }.sortedBy { it.startedAt }
+    /** Alle erledigten Sätze als CSV (Semikolon, für Excel/LibreOffice); mit studioId nur dieses Studio. */
+    suspend fun writeCsv(uri: Uri, lang: String, studioId: String? = null) = withContext(Dispatchers.IO) {
+        val sessions = dao.allSessions().filter { it.status == SessionStatus.FINISHED && (studioId == null || it.studioId == studioId) }.sortedBy { it.startedAt }
         val studios = dao.allStudios().associate { it.id to it.name }
         val ses = dao.allSessionExercises().groupBy { it.sessionId }
         val sets = dao.allSets().groupBy { it.sessionExerciseId }

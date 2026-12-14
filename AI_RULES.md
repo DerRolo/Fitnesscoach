@@ -167,7 +167,7 @@ Neue Funktionen sehen aus, als wären sie von Anfang an da gewesen. Vor jedem ne
 - **IDs:** UUID v4 für alle Entitäten, beim Anlegen vergeben, nie geändert.
 - **Zeitstempel:** UTC, ISO-8601; Anzeige in lokaler Zeitzone.
 - **Sync-Ziel:** privates GitHub-Repo (nur Daten). Zugriff per **Fine-grained Token**, gespeichert verschlüsselt (Android Keystore / EncryptedSharedPreferences). Token nie loggen, nie im Klartext anzeigen (nur letzte 4 Zeichen).
-- **Konfliktfreiheit:** Eine Datei pro Entität (Training, Plan, Studio, …). Löschen = Tombstone (`"deleted": true`), Datei bleibt. Abgeschlossene Trainings werden nur durch explizites Bearbeiten neu geschrieben (`revision` +1, `updatedAt`).
+- **Konfliktfreiheit:** Eine Datei pro Entität (Training, Plan, Studio, …). Löschen = Tombstone (`"deleted": true`), Datei bleibt. **Ausnahme:** „Studio löschen“ (nach Bestätigung, optional mit CSV-Export vorher) entfernt alle Dateien des Studios auch aus dem Daten-Repo; sie bleiben nur in der Git-Historie. Abgeschlossene Trainings werden nur durch explizites Bearbeiten neu geschrieben (`revision` +1, `updatedAt`).
 - **Commits gebündelt** über die Git-Data-API (ein Commit pro Sync-Lauf), nicht ein Commit pro Datei.
 - Ohne verbundenes Repo läuft die App vollständig lokal.
 - **Sync-Indikator** (oben rechts, überall gleich):

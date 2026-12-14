@@ -521,6 +521,13 @@
     <string name="archive_studio">Archive studio</string>
     <string name="archive_studio_q">Archive “%1$s”?</string>
     <string name="archive_studio_text">Studio and plans disappear from the overview, history stays. Restore via Archive.</string>
+    <string name="delete_studio">Delete studio</string>
+    <string name="delete_studio_q">Delete “%1$s”?</string>
+    <string name="delete_studio_text">Deletes the studio with all plans, trainings, notes and device levels – on this phone and in your GitHub data repo. This cannot be undone. Exercises, body weight, measurements and goals stay.</string>
+    <string name="export_before_delete_q">Save training history first?</string>
+    <string name="export_before_delete_text">This studio has %1$d trainings. Save them as a CSV file (Excel, other apps) before deleting?</string>
+    <string name="export_and_delete">Save and delete</string>
+    <string name="delete_without_export">Delete without saving</string>
     <string name="plan_archived">“%1$s” archived</string>
     <string name="from_archive">From archive (%1$d)</string>
     <string name="restored">“%1$s” restored</string>
