@@ -32,7 +32,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Fitnesscoach">
 
-        <!-- Plan teilen: Datei aus dem App-Cache an andere Apps geben (nur Ordner share/) -->
+        <!-- Plan teilen (Ordner share/) und Update-APK an den System-Installer (Ordner update/) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

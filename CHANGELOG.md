@@ -3,6 +3,10 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.5] – 2026-12-14
+### Behoben
+- Update scheiterte auf manchen Handys (z. B. Xiaomi) mit „INSTALL_FAILED_ABORTED: Permission denied“. „Nochmal versuchen“ öffnet jetzt den normalen Android-Installer, dort einmal auf „Aktualisieren“ tippen.
+
 ## [2.4] – 2026-12-14
 ### Geändert
 - Design-Feinschliff: Im hellen Modus sind Akzent, Grün, Rot und graue Schrift etwas dunkler und damit besser lesbar (Kontrast überall mindestens 4,5:1). Die Schrift auf grünen und roten Flächen ist im dunklen Modus dunkel statt weiß.

@@ -7,6 +7,7 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import de.fitnesscoach.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,7 +51,8 @@ class UpdateManager(private val context: Context, private val http: OkHttpClient
 
     suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File? = withContext(Dispatchers.IO) {
         runCatching {
-            val target = File(context.cacheDir, "update.apk")
+            File(context.cacheDir, "update.apk").delete() // alter Ablageort bis 2.4
+            val target = File(File(context.cacheDir, "update").apply { mkdirs() }, "update.apk")
             http.newCall(Request.Builder().url(info.apkUrl).build()).execute().use { r ->
                 if (!r.isSuccessful) return@withContext null
                 val body = r.body ?: return@withContext null
@@ -136,6 +138,18 @@ class UpdateManager(private val context: Context, private val http: OkHttpClient
             val pending = PendingIntent.getBroadcast(context, sessionId, intent, flags)
             session.commit(pending.intentSender)
         }
+    }
+
+    /**
+     * Ausweichweg, wenn die Session-Installation scheitert (z. B. Xiaomi/HyperOS: „INSTALL_FAILED_ABORTED: Permission denied“):
+     * APK an den System-Installer geben. Ergebnis kommt wie sonst über ACTION_MY_PACKAGE_REPLACED.
+     */
+    fun installWithSystemInstaller(apk: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", apk)
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     companion object {
