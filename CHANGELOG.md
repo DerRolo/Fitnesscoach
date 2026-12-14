@@ -3,6 +3,14 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.6] – 2026-12-14
+### Neu
+- Studio löschen: Im Studio-Menü gibt es „Studio löschen“ statt „Studio archivieren“. Gelöscht werden das Studio mit allen Plänen, Trainings, Notizen und Geräte-Stufen, auf dem Handy und im GitHub-Daten-Repo. „Nur archivieren“ bleibt als Alternative im selben Dialog.
+- Gibt es im Studio schon Trainings, fragt die App vorher, ob der Verlauf als CSV-Datei gespeichert werden soll (Excel, andere Apps). Bricht man die Dateiauswahl ab oder scheitert das Speichern, wird nichts gelöscht.
+
+### Intern
+- Sync kann jetzt gezielt Dateien im Repo löschen (Liste „pending_delete“, Git-Tree mit `sha: null`). Ältere Stände bleiben in der Git-Historie. Keine Datenbankänderung.
+
 ## [2.5] – 2026-12-14
 ### Behoben
 - Update scheiterte auf manchen Handys (z. B. Xiaomi) mit „INSTALL_FAILED_ABORTED: Permission denied“. „Nochmal versuchen“ öffnet jetzt den normalen Android-Installer, dort einmal auf „Aktualisieren“ tippen.

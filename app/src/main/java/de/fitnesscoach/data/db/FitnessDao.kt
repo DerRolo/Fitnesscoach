@@ -344,6 +344,20 @@ interface FitnessDao {
     @Upsert suspend fun upsertGoals(l: List<GoalEntity>)
     @Upsert suspend fun upsertMeasurements(l: List<MeasurementEntity>)
 
+    // ---------- Studio endgültig löschen (alles, was am Studio hängt) ----------
+    @Query("SELECT * FROM plan WHERE studioId = :sid") suspend fun allPlansOfStudio(sid: String): List<PlanEntity>
+    @Query("SELECT * FROM cycle WHERE studioId = :sid") suspend fun cyclesOfStudio(sid: String): List<CycleEntity>
+    @Query("SELECT * FROM session WHERE studioId = :sid") suspend fun sessionsOfStudio(sid: String): List<SessionEntity>
+    @Query("SELECT COUNT(*) FROM session WHERE studioId = :sid AND status = 'FINISHED'") suspend fun finishedCountOfStudio(sid: String): Int
+    @Query("DELETE FROM set_entry WHERE sessionExerciseId IN (SELECT se.id FROM session_exercise se JOIN session s ON s.id = se.sessionId WHERE s.studioId = :sid)") suspend fun deleteSetsOfStudio(sid: String)
+    @Query("DELETE FROM session_exercise WHERE sessionId IN (SELECT id FROM session WHERE studioId = :sid)") suspend fun deleteSessionExercisesOfStudio(sid: String)
+    @Query("DELETE FROM session WHERE studioId = :sid") suspend fun deleteSessionsOfStudio(sid: String)
+    @Query("DELETE FROM plan_exercise WHERE planId IN (SELECT id FROM plan WHERE studioId = :sid)") suspend fun deletePlanExercisesOfStudio(sid: String)
+    @Query("DELETE FROM plan WHERE studioId = :sid") suspend fun deletePlansOfStudio(sid: String)
+    @Query("DELETE FROM cycle WHERE studioId = :sid") suspend fun deleteCyclesOfStudio(sid: String)
+    @Query("DELETE FROM exercise_note WHERE studioId = :sid") suspend fun deleteNotesOfStudio(sid: String)
+    @Query("DELETE FROM device_scale WHERE studioId = :sid") suspend fun deleteDeviceScalesOfStudio(sid: String)
+
     @Query("DELETE FROM studio") suspend fun clearStudios()
     @Query("DELETE FROM plan") suspend fun clearPlans()
     @Query("DELETE FROM plan_exercise") suspend fun clearPlanExercises()

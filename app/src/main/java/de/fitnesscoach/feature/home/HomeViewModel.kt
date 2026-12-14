@@ -236,6 +236,15 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     fun renameStudio(id: String, name: String) = viewModelScope.launch { c.repo.renameStudio(id, name) }
     fun copyStudio(id: String, name: String) = viewModelScope.launch { c.settings.setActiveStudio(c.repo.copyStudio(id, name)) }
     fun archiveStudio(id: String) = viewModelScope.launch { c.repo.archiveStudio(id) }
+    suspend fun finishedCount(studioId: String): Int = c.repo.dao.finishedCountOfStudio(studioId)
+
+    /** Studio endgültig löschen – lokal und im Daten-Repo. Mit exportTo vorher den Verlauf als CSV sichern; scheitert das, wird nicht gelöscht. */
+    fun deleteStudio(id: String, exportTo: android.net.Uri? = null, lang: String = "de", onExportFailed: () -> Unit = {}) = viewModelScope.launch {
+        if (exportTo != null && runCatching { c.share.writeCsv(exportTo, lang, id) }.isFailure) { onExportFailed(); return@launch }
+        val paths = c.sync.studioPaths(id)
+        c.repo.deleteStudio(id)
+        c.sync.deleteRemote(paths)
+    }
     fun setTrainingsPerWeek(id: String, n: Int) = viewModelScope.launch { c.repo.setTrainingsPerWeek(id, n) }
     fun setStudioEquipment(id: String, eq: Set<String>, steps: Map<String, Double>) = viewModelScope.launch {
         c.repo.updateStudio(id) { it.copy(equipment = eq.joinToString(","), steps = TrainingMath.formatSteps(steps)) }

@@ -60,7 +60,7 @@ data class SyncUi(val state: SyncState, val message: String = "", val lastOk: Lo
 
 /**
  * Sync mit dem privaten Daten-Repo (AI_RULES §7): eine Datei pro Entität, Commits gebündelt,
- * nie remote löschen; Konflikte: unverändert gewinnt die andere Seite, sonst neueres updatedAt / Vereinigung.
+ * remote nur löschen, was ausdrücklich gelöscht wurde (Studio löschen); Konflikte: unverändert gewinnt die andere Seite, sonst neueres updatedAt / Vereinigung.
  */
 class SyncManager(
     private val context: Context,
@@ -109,6 +109,25 @@ class SyncManager(
         refreshIdle()
         if (repo.isNotBlank()) schedule(0)
     }
+
+    /** Alle Repo-Dateien eines Studios – vor dem lokalen Löschen aufrufen (Trainingspfade hängen am Datum). */
+    suspend fun studioPaths(studioId: String): List<String> = buildList {
+        add("studios/$studioId.json")
+        add("notes/$studioId.json")
+        add("device_levels/$studioId.json")
+        dao.allPlansOfStudio(studioId).forEach { add("plans/${it.id}.json") }
+        dao.cyclesOfStudio(studioId).forEach { add("cycles/${it.id}.json") }
+        dao.sessionsOfStudio(studioId).forEach { add(sessionPath(it)) }
+    }
+
+    /** Diese Dateien beim nächsten Sync im Repo löschen (statt sie als „nur remote“ zurückzuholen). */
+    fun deleteRemote(paths: Collection<String>) {
+        prefs.edit().putStringSet(PENDING_DELETE, pendingDeletes() + paths).putBoolean("dirty", true).apply()
+        refreshIdle()
+        schedule(0)
+    }
+
+    private fun pendingDeletes(): Set<String> = prefs.getStringSet(PENDING_DELETE, emptySet()).orEmpty().toSet()
 
     // ---------------- Planung (WorkManager) ----------------
 
@@ -270,8 +289,11 @@ class SyncManager(
                     github.initRepo(repo, token, "meta.json", meta())
                     head = github.headSha(repo, token, branch) ?: throw IllegalStateException("Repo konnte nicht angelegt werden")
                 }
-                val remote = github.tree(repo, token, head).filterKeys { it.endsWith(".json") && it != "meta.json" }
-                val local = localFiles()
+                val pending = pendingDeletes()
+                val fullRemote = github.tree(repo, token, head).filterKeys { it.endsWith(".json") && it != "meta.json" }
+                val deletions = fullRemote.keys.filter { it in pending }
+                val remote = fullRemote - pending
+                val local = localFiles() - pending
                 val state = loadState().toMutableMap()
                 val upload = linkedMapOf<String, String>()
                 val toImport = linkedMapOf<String, String>()
@@ -309,12 +331,16 @@ class SyncManager(
                     } finally { importing = false }
                     toImport.forEach { (p, c) -> if (p !in upload) state[p] = gitSha(c) }
                 }
-                if (upload.isNotEmpty()) {
+                if (upload.isNotEmpty() || deletions.isNotEmpty()) {
+                    val changed = upload.size
                     upload["meta.json"] = meta()
-                    github.commitFiles(repo, token, branch, head, upload, "Fitnesscoach ${BuildConfig.VERSION_NAME}: ${upload.size - 1} Datei(en)")
+                    val msg = "Fitnesscoach ${BuildConfig.VERSION_NAME}: $changed Datei(en)" + if (deletions.isNotEmpty()) ", ${deletions.size} gelöscht" else ""
+                    github.commitFiles(repo, token, branch, head, upload, msg, deletions)
                     upload.forEach { (p, c) -> state[p] = gitSha(c) }
                 }
+                pending.forEach { state.remove(it) }
                 saveState(state)
+                if (pending.isNotEmpty()) prefs.edit().putStringSet(PENDING_DELETE, pendingDeletes() - pending).apply()
             }
             val t = now()
             prefs.edit().putLong("last_ok", t).remove("last_error").apply()
@@ -343,5 +369,6 @@ class SyncManager(
     companion object {
         const val WORK = "sync"
         const val WORK_PERIODIC = "sync_periodic"
+        private const val PENDING_DELETE = "pending_delete"
     }
 }
