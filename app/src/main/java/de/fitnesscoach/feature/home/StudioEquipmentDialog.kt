@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.home
 
+import de.fitnesscoach.core.designsystem.dialogEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,7 +64,7 @@ fun StudioEquipmentDialog(s: StudioEntity, onSave: (Set<String>, Map<String, Dou
         }
     }
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.studio_equipment), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

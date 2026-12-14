@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.progress
 
+import de.fitnesscoach.core.designsystem.dialogEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -293,7 +294,7 @@ private fun GoalDialog(
     val target = NumberParser.parseDouble(text)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.card,
+        containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.goal_title), color = c.text) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

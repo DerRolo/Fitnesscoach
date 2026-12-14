@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.common
 
+import de.fitnesscoach.core.designsystem.dialogEdge
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,7 +66,7 @@ fun StepperDialog(title: String, specs: List<StepperSpec>, onConfirm: (List<Int>
     val values = remember { specs.map { mutableIntStateOf(it.value) } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = c.card,
+        containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

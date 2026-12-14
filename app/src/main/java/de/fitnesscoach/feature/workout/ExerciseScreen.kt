@@ -1,5 +1,8 @@
 package de.fitnesscoach.feature.workout
 
+import de.fitnesscoach.core.designsystem.IconSwap
+import de.fitnesscoach.core.designsystem.fadingEdges
+import de.fitnesscoach.core.designsystem.dialogEdge
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -205,12 +208,12 @@ fun ExerciseScreen(nav: NavHostController, sessionId: String, startSeId: String)
         val thumbState = rememberLazyListState()
         val rest by container.restTimer.state.collectAsStateWithLifecycle()
         LaunchedEffect(pager.currentPage) { thumbState.animateScrollToItem((pager.currentPage - 1).coerceAtLeast(0)) }
-        LazyRow(state = thumbState, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyRow(state = thumbState, modifier = Modifier.fadingEdges(thumbState), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(items, key = { _, it -> it.se.id }) { i, it ->
                 val sel = i == pager.currentPage
                 Box(
                     Modifier.size(76.dp).clip(RoundedCornerShape(16.dp))
-                        .border(if (sel) 3.dp else 1.dp, if (sel) c.text else c.field, RoundedCornerShape(16.dp))
+                        .border(if (sel) 3.dp else 1.dp, if (sel) c.text else c.hairline, RoundedCornerShape(16.dp))
                         .clickable { scope.launch { pager.animateScrollToPage(i) } }
                 ) {
                     ExerciseImage(it.exercise, container.catalog, Modifier.fillMaxSize())
@@ -341,7 +344,7 @@ private fun ExercisePage(nav: NavHostController, vm: WorkoutViewModel, item: SeU
                     Modifier.align(if (collapsed) Alignment.CenterEnd else Alignment.TopEnd).padding(8.dp).size(48.dp).clip(CircleShape)
                         .background(c.field).clickable { collapsed = !collapsed },
                     contentAlignment = Alignment.Center,
-                ) { Icon(if (collapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess, null, tint = c.text) }
+                ) { IconSwap(collapsed) { Icon(if (it) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess, null, tint = c.text) } }
             }
         }
         // Name
@@ -593,7 +596,9 @@ private fun SetRow(
                     .clickable(onClick = guarded(onToggle)),
                 contentAlignment = Alignment.Center,
             ) {
-                if (set.done) Icon(if (canUnlock) Icons.Filled.Check else Icons.Filled.Lock, null, tint = c.onAccent, modifier = Modifier.size(if (canUnlock) 32.dp else 22.dp))
+                IconSwap(if (!set.done) 0 else if (canUnlock) 1 else 2) { st ->
+                    if (st > 0) Icon(if (st == 1) Icons.Filled.Check else Icons.Filled.Lock, null, tint = c.onAccent, modifier = Modifier.size(if (st == 1) 32.dp else 22.dp))
+                }
             }
         }
     }
@@ -653,7 +658,7 @@ private fun WideButton(icon: androidx.compose.ui.graphics.vector.ImageVector, mo
 private fun RirDialog(current: Int?, allowClear: Boolean, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     val c = Fc.colors
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.rir_question), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -695,7 +700,7 @@ private fun DeviceDialog(
     val rows = remember { mutableStateListOf<Pair<String, String>>().apply { addAll(d.table.toSortedMap().map { it.key.toString() to Fmt.num(it.value, lang) }) } }
     val dec = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.device), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -770,7 +775,7 @@ private fun HistoryDialog(h: List<HistorySet>, lang: String, onChart: () -> Unit
     val e1 = h.groupBy { it.sessionId }.values.reversed().map { g -> g.mapNotNull { TrainingMath.e1rm(it.weightKg, it.reps, it.rir) }.maxOrNull() ?: 0.0 }
     val stagnates = LocalSettings.current.on(Feature.SUG_STAGNATION) && TrainingMath.stagnates(e1)
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.history), fontWeight = FontWeight.Bold) },
         text = {
             if (groups.isEmpty()) Text(stringResource(R.string.no_history), color = c.textDim)
@@ -802,7 +807,7 @@ private fun QuickTrainingSettings(onDismiss: () -> Unit) {
     val settings = LocalSettings.current
     val scope = rememberCoroutineScope()
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.training_settings), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

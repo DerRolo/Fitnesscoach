@@ -7,6 +7,17 @@ Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „I
 ### Behoben
 - Trainingszeit lief nach Verlassen des Trainings (Zurück-Pfeil, App geschlossen) tagelang weiter. Läuft ein Training 2 Stunden ohne abgehakten Satz, pausiert die App es beim nächsten Öffnen automatisch. Die Zeit zählt nur bis zum letzten Satz. Weiter geht es erst mit „Training fortsetzen“. Ein schon hängendes Training wird so ebenfalls korrigiert.
 
+### Geändert
+- Design-Feinschliff: Im hellen Modus sind Akzent, Grün, Rot und graue Schrift etwas dunkler und damit besser lesbar (Kontrast überall mindestens 4,5:1). Die Schrift auf grünen und roten Flächen ist im dunklen Modus dunkel statt weiß.
+- Dialoge liegen eine Stufe heller als Karten und haben eine feine Kante. Rahmen sind halbtransparent statt grau.
+- Übungsbilder in Listen haben passend gerundete Ecken zur Karte.
+- Waagerecht scrollbare Leisten (Studios, Übungs-Daumen, Aktions-Chips, Messwerte) blenden am Rand weich aus, wenn noch mehr kommt.
+- Wechselnde Icons (Haken/Schloss, Stern, Auf-/Zuklappen) blenden weich über.
+- Übungsfotos ohne weißen Kasten: Das Weiß verschmilzt mit der Fläche, im dunklen Modus liegen die Fotos auf einer gedämpft hellen Fläche.
+
+### Intern
+- Neue Tokens `onPositive`, `onDanger`, `raised`, `hairline`, `Dim.innerPad`; neue Helfer `dialogEdge()`, `fadingEdges()`, `IconSwap` in `core/designsystem/Polish.kt`.
+
 ## [2.2] – 2026-12-14
 ### Neu
 - Training als Datei speichern: In der Trainings-Zusammenfassung gibt es den Knopf „Training als Datei speichern“. Die Datei (TCX) enthält Startzeit, Dauer, Ø- und Max-Puls. Sie lässt sich in Strava oder Garmin Connect hochladen. Die App lädt nichts selbst hoch und schickt keine Daten an Dritte.

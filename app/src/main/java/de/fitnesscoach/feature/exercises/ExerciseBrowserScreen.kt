@@ -1,5 +1,6 @@
 package de.fitnesscoach.feature.exercises
 
+import de.fitnesscoach.core.designsystem.dialogEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -378,7 +379,7 @@ private fun EquipmentMismatch(
     val c = Fc.colors
     // Antippen daneben / Zurück = abbrechen (nichts hinzufügen)
     androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.card,
+        onDismissRequest = onDismiss, containerColor = c.raised, modifier = Modifier.dialogEdge(),
         title = { Text(stringResource(R.string.eq_mismatch_title), fontWeight = FontWeight.Bold) },
         text = { Text(stringResource(R.string.eq_mismatch_text, Labels.equipment(e.equipment), studio?.name ?: "")) },
         confirmButton = {
@@ -404,7 +405,7 @@ private fun FilterPill(text: String, active: Boolean, onClick: () -> Unit) {
     val c = Fc.colors
     Row(
         Modifier.clip(RoundedCornerShape(50)).background(if (active) c.accent else c.card)
-            .border(1.dp, c.field, RoundedCornerShape(50)).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp),
+            .border(1.dp, c.hairline, RoundedCornerShape(50)).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = if (active) c.onAccent else c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)

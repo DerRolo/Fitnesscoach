@@ -124,7 +124,7 @@ enum class ChipTone { POSITIVE, ACCENT, NEUTRAL }
 fun StatusChip(text: String, tone: ChipTone) {
     val c = Fc.colors
     val (bg, fg) = when (tone) {
-        ChipTone.POSITIVE -> c.positive to Color.White
+        ChipTone.POSITIVE -> c.positive to c.onPositive
         ChipTone.ACCENT -> c.accent to c.onAccent
         ChipTone.NEUTRAL -> c.field to c.text
     }
@@ -144,7 +144,7 @@ fun ActionChip(text: String?, icon: ImageVector, color: Color? = null, onClick: 
             .heightIn(min = Dim.touch).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = color ?: c.textDim)
+        IconSwap(icon) { Icon(it, null, tint = color ?: c.textDim) }
         if (text != null) {
             Spacer(Modifier.width(8.dp))
             Text(text, color = color ?: c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
@@ -154,8 +154,9 @@ fun ActionChip(text: String?, icon: ImageVector, color: Color? = null, onClick: 
 
 @Composable
 fun ChipBar(content: @Composable () -> Unit) {
+    val scroll = rememberScrollState()
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Dim.pad),
+        Modifier.fillMaxWidth().fadingEdges(scroll).horizontalScroll(scroll).padding(horizontal = Dim.pad),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) { content() }
 }
@@ -252,12 +253,12 @@ fun ConfirmDialog(title: String, text: String?, confirm: String, dismiss: String
             confirmButton = {
                 Button(
                     onClick = onConfirm,
-                    colors = ButtonDefaults.buttonColors(containerColor = if (danger) c.danger else c.accent, contentColor = if (danger) Color.White else c.onAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (danger) c.danger else c.accent, contentColor = if (danger) c.onDanger else c.onAccent),
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) { Text(confirm, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 52.dp)) { Text(dismiss, fontSize = 17.sp) } },
-            containerColor = c.card,
+            containerColor = c.raised, modifier = Modifier.dialogEdge(),
         )
         return
     }
@@ -270,7 +271,7 @@ fun ConfirmDialog(title: String, text: String?, confirm: String, dismiss: String
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onConfirm,
-                    colors = ButtonDefaults.buttonColors(containerColor = if (danger) c.danger else c.accent, contentColor = if (danger) Color.White else c.onAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (danger) c.danger else c.accent, contentColor = if (danger) c.onDanger else c.onAccent),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(confirm, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
                 Button(
@@ -281,7 +282,7 @@ fun ConfirmDialog(title: String, text: String?, confirm: String, dismiss: String
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(dismiss, fontSize = 17.sp) }
             }
         },
-        containerColor = c.card,
+        containerColor = c.raised, modifier = Modifier.dialogEdge(),
     )
 }
 
@@ -295,7 +296,7 @@ fun TextInputDialog(title: String, initial: String, confirm: String, singleLine:
         text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = singleLine, minLines = if (singleLine) 1 else 4, modifier = Modifier.fillMaxWidth()) },
         confirmButton = { Button(onClick = { onConfirm(text.trim()) }, enabled = !singleLine || text.isNotBlank()) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        containerColor = Fc.colors.card,
+        containerColor = Fc.colors.raised, modifier = Modifier.dialogEdge(),
     )
 }
 
