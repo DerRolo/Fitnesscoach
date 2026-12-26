@@ -575,4 +575,56 @@
         <item>Weiter so!</item>
         <item>Das war ein starkes Training!</item>
     </string-array>
+    <string name="share">Teilen</string>
+    <string name="unit_kg">Kilogramm</string>
+    <string name="period_month">Monat</string>
+    <string name="period_quarter">Quartal</string>
+    <string name="period_half">Halbjahr</string>
+    <string name="period_year">Jahr</string>
+    <string name="recap_title">Rückblick</string>
+    <string name="recap_sub">Monat, Quartal, Halbjahr und Jahr</string>
+    <string name="f_recaps">Rückblick anzeigen</string>
+    <string name="f_recaps_desc">Zeigt im Fortschritt einen Rückblick für Monat, Quartal, Halbjahr und Jahr.</string>
+    <string name="settings_group_general">Allgemein</string>
+    <string name="settings_group_training">Training</string>
+    <string name="settings_group_data">Daten</string>
+    <string name="settings_group_info">Info</string>
+    <string name="recap_pick_period">Zeitraum wechseln</string>
+    <string name="recap_empty">In diesem Zeitraum gibt es keine Trainings.</string>
+    <string name="recap_done">Du hast geschafft:</string>
+    <string name="recap_trainings">Trainings</string>
+    <string name="recap_exercises">Übungen</string>
+    <string name="recap_sets">Sätze</string>
+    <string name="recap_reps">Wiederholungen</string>
+    <string name="recap_moved">An Gewicht hast du bewegt</string>
+    <string name="recap_about">das sind ungefähr</string>
+    <string name="recap_elephants">Elefanten</string>
+    <string name="recap_time_intro">Insgesamt hast du trainiert</string>
+    <string name="recap_minutes">Minuten</string>
+    <string name="recap_favourite_day">am häufigsten am</string>
+    <string name="recap_muscle_count">Du hast %1$d Muskelgruppen trainiert</string>
+    <string name="recap_top_muscle">und deine Nr. 1 ist</string>
+    <string name="recap_top_exercises">und das sind deine häufigsten Übungen</string>
+    <string name="recap_times">%1$d mal</string>
+    <string name="recap_quarter">Q%1$d %2$d</string>
+    <string name="recap_half">%1$d. Halbjahr %2$d</string>
+    <string name="recap_share_text">Mein Rückblick %1$s: %2$d Trainings, %3$d Sätze, %4$s kg bewegt. Mit Fitnesscoach erstellt.</string>
+    <string name="recap_previous">Vorzeitraum: %1$d</string>
+    <string name="recap_delta">%1$+d gegenüber dem Vorzeitraum</string>
+    <string name="recap_footer">Mit Fitnesscoach erstellt</string>
+    <string name="cmp_dog">Das entspricht etwa %1$d Hunden</string>
+    <string name="cmp_suitcase">Das entspricht etwa %1$d vollen Koffern</string>
+    <string name="cmp_bike">Das entspricht etwa %1$d Fahrrädern</string>
+    <string name="cmp_piano">Das entspricht etwa %1$d Klavieren</string>
+    <string name="cmp_horse">Das entspricht etwa %1$d Pferden</string>
+    <string name="cmp_car">Das entspricht etwa %1$d Autos</string>
+    <string name="cmp_bus">Das entspricht etwa %1$d Bussen</string>
+    <string name="cmp_truck">Das entspricht etwa %1$d Lastwagen</string>
+    <string name="cmp_elephant">Das entspricht etwa %1$d Elefanten</string>
+    <string name="cmp_plane">Das entspricht etwa %1$d Flugzeugen</string>
+    <string name="cmp_whale">Das entspricht etwa %1$d Walen</string>
+    <string name="rem_recap_title">Dein Rückblick ist da</string>
+    <string name="rem_recap_text">%1$s: %2$d Trainings. Jetzt ansehen.</string>
+    <string name="f_recap_notify">Rückblick-Benachrichtigung</string>
+    <string name="f_recap_notify_desc">Meldet am Ende eines Monats, Quartals, Halbjahrs oder Jahres, dass der Rückblick bereit ist.</string>
 </resources>

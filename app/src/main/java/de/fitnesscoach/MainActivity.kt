@@ -27,9 +27,16 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch { (application as FitnessApp).container.repo.pauseIfIdle() }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        de.fitnesscoach.feature.recap.RecapLink.set(intent.getStringExtra(de.fitnesscoach.feature.recap.RecapLink.EXTRA))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        de.fitnesscoach.feature.recap.RecapLink.set(intent?.getStringExtra(de.fitnesscoach.feature.recap.RecapLink.EXTRA))
         val container = (application as FitnessApp).container
         // Sprache: Standard Deutsch (Optionen → Sprache)
         if (AppCompatDelegate.getApplicationLocales().isEmpty) {

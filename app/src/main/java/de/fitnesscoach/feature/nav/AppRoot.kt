@@ -18,6 +18,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -81,6 +83,13 @@ object Routes {
 fun AppRoot(container: AppContainer, settings: AppSettings) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
+    val pendingRecap by de.fitnesscoach.feature.recap.RecapLink.pending.collectAsState()
+    LaunchedEffect(pendingRecap) {
+        pendingRecap?.let { route ->
+            nav.navigate(route)
+            de.fitnesscoach.feature.recap.RecapLink.clear()
+        }
+    }
     CompositionLocalProvider(
         LocalContainer provides container, LocalSettings provides settings, LocalSnackbar provides snackbar,
         de.fitnesscoach.core.designsystem.LocalPhotoImages provides settings.on(de.fitnesscoach.core.settings.Feature.PHOTO_IMAGES),
@@ -126,6 +135,9 @@ fun AppRoot(container: AppContainer, settings: AppSettings) {
                 composable(Routes.CHANGELOG) { ChangelogScreen(nav) }
                 composable(Routes.HEALTH) { de.fitnesscoach.feature.health.HealthScreen(nav) }
                 composable(Routes.ARCHIVE) { de.fitnesscoach.feature.home.ArchiveScreen(nav) }
+                composable("recap/{period}/{anchor}") { e ->
+                    de.fitnesscoach.feature.recap.RecapScreen(nav, e.arguments?.getString("period").orEmpty(), e.arguments?.getString("anchor").orEmpty())
+                }
                 composable("settings/{section}") { e -> de.fitnesscoach.feature.settings.SettingsSectionScreen(nav, e.arguments?.getString("section").orEmpty()) }
             }
             UpdateGate()

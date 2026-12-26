@@ -62,6 +62,8 @@ enum class Feature(
     REMINDER_PAUSED("f_rem_paused", true, SettingCategory.SUGGESTIONS, R.string.f_rem_paused),
     SHARED_WEEK("f_shared_week", false, SettingCategory.TRAINING, R.string.f_shared_week, R.string.f_shared_week_desc),
     SYNC_WIFI_ONLY("f_sync_wifi", false, SettingCategory.DATA, R.string.f_sync_wifi),
+    RECAPS("f_recaps", true, SettingCategory.TRAINING, R.string.f_recaps, R.string.f_recaps_desc),
+    RECAP_NOTIFY("f_recap_notify", true, SettingCategory.TRAINING, R.string.f_recap_notify, R.string.f_recap_notify_desc),
     HC_BACKGROUND("f_hc_background", false, SettingCategory.HEALTH, R.string.f_hc_background, R.string.f_hc_background_desc),
     HC_READ_WEIGHT("f_hc_read_weight", false, SettingCategory.HEALTH, R.string.f_hc_read_weight, R.string.f_hc_read_weight_desc),
     HC_WRITE_WEIGHT("f_hc_write_weight", false, SettingCategory.HEALTH, R.string.f_hc_write_weight, R.string.f_hc_write_weight_desc),

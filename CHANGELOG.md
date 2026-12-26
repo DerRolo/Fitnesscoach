@@ -3,6 +3,20 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.7] – 2026-12-26
+### Neu
+- Rückblick: Im Fortschritt gibt es eine Karte „Rückblick“. Sie zeigt Folien für einen Monat, ein Quartal, ein Halbjahr oder ein Jahr: Trainings, Übungen, Sätze, Wiederholungen, bewegtes Gewicht, Trainingszeit, Lieblingstag, Muskelgruppe Nr. 1 und häufigste Übungen. Zeitraum und Blick in die Vergangenheit lassen sich umschalten. Teilen erstellt ein Bild (PNG) mit dem Rückblick.
+- Trainings werden mit dem Vorzeitraum verglichen.
+- Gewicht wird mit einem Vergleich verglichen: Tiere, Gegenstände und Fahrzeuge (z. B. Hunde, Klaviere, Busse, Wale), ab 2 Stück.
+- Rückblick-Benachrichtigung: Am Ende eines Monats, Quartals, Halbjahrs oder Jahres meldet die App, dass der Rückblick bereit ist. Antippen öffnet ihn. Höchstens 7 Tage nach Ende, nur einmal.
+- Option „Rückblick anzeigen“ und „Rückblick-Benachrichtigung“ (Training), standardmäßig an.
+
+### Geändert
+- Optionen-Hauptseite in Gruppen gegliedert: Allgemein (inkl. Health Connect), Training (inkl. Archiv), Daten, Info.
+
+### Intern
+- Neue Berechnung `domain/Recap.kt` (ohne Android-Abhängigkeit), Screen `feature/recap/RecapScreen.kt`, Bildausgabe `RecapImage.kt`, Deep-Link `RecapLink.kt`. Erinnerungs-Job prüft Rückblicke (SharedPreferences `recap_notify`). Keine Datenbankänderung.
+
 ## [2.6] – 2026-12-14
 ### Neu
 - Studio löschen: Im Studio-Menü gibt es „Studio löschen“ statt „Studio archivieren“. Gelöscht werden das Studio mit allen Plänen, Trainings, Notizen und Geräte-Stufen, auf dem Handy und im GitHub-Daten-Repo. „Nur archivieren“ bleibt als Alternative im selben Dialog.

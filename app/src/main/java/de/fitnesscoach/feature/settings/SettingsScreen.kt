@@ -98,12 +98,17 @@ fun SettingsScreen(nav: NavHostController) {
     val c = Fc.colors
     LockedLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(stringResource(R.string.tab_settings), style = androidx.compose.material3.MaterialTheme.typography.headlineMedium, color = c.text) }
-        SettingsSection.entries.take(4).forEach { sec ->
-            item { NavRow(stringResource(sec.title), stringResource(sec.sub), sec.icon) { nav.navigate(Routes.settingsSection(sec.key)) } }
-        }
+        item { SectionTitle(stringResource(R.string.settings_group_general)) }
+        item { NavRow(stringResource(SettingsSection.GENERAL.title), stringResource(SettingsSection.GENERAL.sub), SettingsSection.GENERAL.icon) { nav.navigate(Routes.settingsSection(SettingsSection.GENERAL.key)) } }
         item { NavRow(stringResource(R.string.health_connect), stringResource(R.string.hc_row_sub), Icons.Filled.MonitorHeart) { nav.navigate(Routes.HEALTH) } }
-        item { NavRow(stringResource(SettingsSection.DATA.title), stringResource(SettingsSection.DATA.sub), SettingsSection.DATA.icon) { nav.navigate(Routes.settingsSection(SettingsSection.DATA.key)) } }
+        item { SectionTitle(stringResource(R.string.settings_group_training)) }
+        item { NavRow(stringResource(SettingsSection.TRAINING.title), stringResource(SettingsSection.TRAINING.sub), SettingsSection.TRAINING.icon) { nav.navigate(Routes.settingsSection(SettingsSection.TRAINING.key)) } }
+        item { NavRow(stringResource(SettingsSection.SOUND.title), stringResource(SettingsSection.SOUND.sub), SettingsSection.SOUND.icon) { nav.navigate(Routes.settingsSection(SettingsSection.SOUND.key)) } }
+        item { NavRow(stringResource(SettingsSection.SUGGESTIONS.title), stringResource(SettingsSection.SUGGESTIONS.sub), SettingsSection.SUGGESTIONS.icon) { nav.navigate(Routes.settingsSection(SettingsSection.SUGGESTIONS.key)) } }
         item { NavRow(stringResource(R.string.archive_title), stringResource(R.string.archive_sub), Icons.Filled.Inventory2) { nav.navigate(Routes.ARCHIVE) } }
+        item { SectionTitle(stringResource(R.string.settings_group_data)) }
+        item { NavRow(stringResource(SettingsSection.DATA.title), stringResource(SettingsSection.DATA.sub), SettingsSection.DATA.icon) { nav.navigate(Routes.settingsSection(SettingsSection.DATA.key)) } }
+        item { SectionTitle(stringResource(R.string.settings_group_info)) }
         item { NavRow(stringResource(SettingsSection.UPDATES.title), stringResource(SettingsSection.UPDATES.sub), SettingsSection.UPDATES.icon) { nav.navigate(Routes.settingsSection(SettingsSection.UPDATES.key)) } }
         item {
             Text(
