@@ -20,6 +20,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import de.fitnesscoach.core.designsystem.MoreButton
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -124,6 +133,15 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
     val genEq = genEqStr?.let { de.fitnesscoach.data.parseEquipment(it) }
     var eqDialog by remember { mutableStateOf(false) }
     LaunchedEffect(studioId) { studioEq = container.repo.studioEquipment(studioId) }
+    // Vorschau anpassen: Reihenfolge per Griff, Übung tauschen oder hinzufügen (pickFor = zu tauschende Übung)
+    val listState = rememberLazyListState()
+    val reorder = rememberReorderableLazyListState(listState) { from, to ->
+        val fromIdx = result.indexOfFirst { it.exerciseId == from.key }
+        val toIdx = result.indexOfFirst { it.exerciseId == to.key }
+        if (fromIdx >= 0 && toIdx >= 0) result.add(toIdx, result.removeAt(fromIdx))
+    }
+    var pickFor by remember { mutableStateOf<GenItem?>(null) }
+    var pickOpen by remember { mutableStateOf(false) }
 
     /** Region antippen: wenig → mittel → viel → aus. */
     fun tapRegion(r: String) {
@@ -154,7 +172,7 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.generate_plan), onBack = { nav.popBackStack() })
-        LockedLazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LockedLazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(Dim.pad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SectionTitle(stringResource(R.string.plan_type)) }
             // Haken an → Muskelgruppen statt Push/Pull …: Typ-Auswahl klappt zu, die Figur auf
             item {
@@ -242,13 +260,24 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
             }
             if (result.isEmpty()) item { Text(stringResource(R.string.generator_empty), color = c.textDim) }
             items(result.toList(), key = { it.exerciseId }) { g ->
-                SwipeRow(onRemove = { result.remove(g) }) {
-                    ExerciseRow(
-                        container.catalog.get(g.exerciseId), container.catalog, lang, imageSize = 72.dp,
-                        detail = stringResource(R.string.n_sets, g.sets) + " • " + stringResource(R.string.rep_range, g.repMin, g.repMax),
-                        onClick = { nav.navigate(Routes.info(g.exerciseId)) },
-                    )
+                ReorderableItem(reorder, key = g.exerciseId) { dragging ->
+                    SwipeRow(
+                        modifier = Modifier.longPressDraggableHandle(),
+                        onRemove = { result.remove(g) },
+                        onMenu = { pickFor = g },
+                    ) {
+                        ExerciseRow(
+                            container.catalog.get(g.exerciseId), container.catalog, lang, imageSize = 72.dp,
+                            detail = stringResource(R.string.n_sets, g.sets) + " • " + stringResource(R.string.rep_range, g.repMin, g.repMax),
+                            modifier = if (dragging) Modifier.background(c.field, RoundedCornerShape(Dim.cardRadius)) else Modifier,
+                            trailing = { MoreButton { pickFor = g } },
+                            onClick = { nav.navigate(Routes.info(g.exerciseId)) },
+                        )
+                    }
                 }
+            }
+            item {
+                SecondaryButton(stringResource(R.string.add_exercise), Modifier.fillMaxWidth(), icon = Icons.Filled.Add) { pickOpen = true }
             }
             item {
                 Spacer(Modifier.height(6.dp))
@@ -265,6 +294,44 @@ fun GeneratorScreen(nav: NavHostController, studioId: String) {
         onDismiss = { eqDialog = false },
         reset = if (genEq != null) stringResource(R.string.like_studio) to { genEqStr = null; eqDialog = false } else null,
     )
+    if (pickOpen || pickFor != null) {
+        val old = pickFor
+        val eqNow = genEq ?: studioEq
+        val inList = result.map { it.exerciseId }.toSet()
+        val oldPrimary = old?.let { container.catalog.get(it.exerciseId)?.primary }.orEmpty()
+        var query by remember { mutableStateOf("") }
+        val options = container.catalog.all.value.asSequence()
+            .filter { it.id !in inList && (it.category == "strength" || it.category == "powerlifting") }
+            .filter { de.fitnesscoach.data.fitsEquipment(it.equipment, eqNow) }
+            .filter { oldPrimary.isEmpty() || it.primary.any { m -> m in oldPrimary } }
+            .filter { query.isBlank() || it.name(lang).contains(query, ignoreCase = true) }
+            .sortedBy { it.name(lang) }
+            .take(40).toList()
+        fun close() { pickFor = null; pickOpen = false }
+        AlertDialog(
+            onDismissRequest = { close() },
+            containerColor = c.raised,
+            title = { Text(stringResource(if (old != null) R.string.swap else R.string.add_exercise), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                        options.forEach { e ->
+                            ExerciseRow(e, container.catalog, lang, onClick = {
+                                if (old != null) {
+                                    val i = result.indexOf(old)
+                                    if (i >= 0) result[i] = old.copy(exerciseId = e.id)
+                                } else result.add(GenItem(e.id, 3, 8, 12, 90))
+                                close()
+                            })
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { close() }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     val defaultName = if (useMuscles && focus.isNotEmpty()) stringResource(R.string.gen_custom_name) else stringResource(typeRes(PlanType.entries[type]))
     askName?.let { start ->
         TextInputDialog(stringResource(R.string.plan_name), defaultName, stringResource(R.string.save),
