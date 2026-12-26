@@ -3,6 +3,10 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.8] – 2026-12-26
+### Behoben
+- Update scheiterte auf Xiaomi/HyperOS weiter mit „INSTALL_FAILED_ABORTED: Permission denied“. Die Installation fragt jetzt immer per Android-Dialog nach. Die stille Installation, die Xiaomi blockiert, entfällt.
+
 ## [2.7] – 2026-12-26
 ### Neu
 - Rückblick: Im Fortschritt gibt es eine Karte „Rückblick“. Sie zeigt Folien für einen Monat, ein Quartal, ein Halbjahr oder ein Jahr: Trainings, Übungen, Sätze, Wiederholungen, bewegtes Gewicht, Trainingszeit, Lieblingstag, Muskelgruppe Nr. 1 und häufigste Übungen. Zeitraum und Blick in die Vergangenheit lassen sich umschalten. Teilen erstellt ein Bild (PNG) mit dem Rückblick.
