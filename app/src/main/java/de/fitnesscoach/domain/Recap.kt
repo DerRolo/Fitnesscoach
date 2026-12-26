@@ -38,13 +38,23 @@ data class RecapResult(
     val topExercises: List<Pair<String, Int>>,
 ) {
     val isEmpty get() = trainings == 0
-    val elephants get() = (kg / Recap.ELEPHANT_KG).toInt()
+}
+
+/** Gegenstände, Tiere und Fahrzeuge für den Gewichts-Vergleich (ungefähre Masse in kg). */
+enum class Comparison(val kg: Double) {
+    DOG(25.0), SUITCASE(23.0), BIKE(15.0), PIANO(400.0), HORSE(500.0), CAR(1400.0),
+    BUS(12_000.0), TRUCK(25_000.0), ELEPHANT(5_000.0), PLANE(80_000.0), WHALE(130_000.0);
+
+    companion object {
+        /** Größtes Objekt, von dem es mindestens zwei gibt. Null, wenn keins passt. */
+        fun best(kg: Double): Pair<Comparison, Int>? =
+            entries.sortedByDescending { it.kg }
+                .map { it to (kg / it.kg).toInt() }
+                .firstOrNull { it.second >= 2 }
+    }
 }
 
 object Recap {
-    /** Ungefähres Gewicht eines Elefanten für den Vergleich auf der Folie. */
-    const val ELEPHANT_KG = 5000.0
-
     private val zone: ZoneId = ZoneId.systemDefault()
 
     /** Zeitraum, der [anchor] enthält. */

@@ -11,6 +11,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import de.fitnesscoach.AppContainer
 import de.fitnesscoach.FitnessApp
 import de.fitnesscoach.MainActivity
 import de.fitnesscoach.R
@@ -19,7 +20,12 @@ import de.fitnesscoach.core.settings.Feature
 import de.fitnesscoach.core.settings.Level
 import de.fitnesscoach.core.util.now
 import de.fitnesscoach.data.db.SessionStatus
+import de.fitnesscoach.domain.Recap
+import de.fitnesscoach.domain.RecapPeriod
 import de.fitnesscoach.domain.Streak
+import de.fitnesscoach.feature.recap.RecapLink
+import de.fitnesscoach.feature.recap.recapTitle
+import java.time.Instant
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -33,9 +39,11 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val c = (applicationContext as FitnessApp).container
         val s = c.settings.current()
-        if (!s.setupDone || !s.on(Feature.REMINDERS)) return Result.success()
-        val dao = c.repo.dao
+        if (!s.setupDone) return Result.success()
         val ctx = applicationContext
+        if (s.on(Feature.RECAP_NOTIFY)) runCatching { notifyRecap(ctx, c, s.language) }
+        if (!s.on(Feature.REMINDERS)) return Result.success()
+        val dao = c.repo.dao
 
         // 1) pausiertes Training älter als 1 Tag
         val active = dao.activeSessionOnce()
@@ -64,6 +72,34 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         return Result.success()
     }
 
+    /** Meldet einen gerade beendeten Zeitraum (Monat, Quartal, Halbjahr, Jahr) – höchstens 7 Tage nach Ende, nur einmal. */
+    private suspend fun notifyRecap(ctx: Context, c: AppContainer, lang: String) {
+        val today = LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        val sessions = c.repo.dao.finishedSessionsOnce()
+        val prefs = ctx.getSharedPreferences("recap_notify", Context.MODE_PRIVATE)
+        for (p in RecapPeriod.entries) {
+            val current = Recap.range(p, today)
+            val ended = Recap.range(p, current.start.minusDays(1))
+            val daysSince = ChronoUnit.DAYS.between(ended.endExclusive, today)
+            if (daysSince !in 0..6) continue
+            val key = "${p.name}-${ended.start}"
+            if (prefs.getBoolean(key, false)) continue
+            val trainings = sessions.count { s ->
+                val d = Instant.ofEpochMilli(s.startedAt).atZone(zone).toLocalDate()
+                !d.isBefore(ended.start) && d.isBefore(ended.endExclusive)
+            }
+            if (trainings == 0) continue
+            prefs.edit().putBoolean(key, true).apply()
+            val title = recapTitle(ctx, p, ended, lang)
+            notify(
+                ctx, 2100 + p.ordinal, ctx.getString(R.string.rem_recap_title),
+                ctx.getString(R.string.rem_recap_text, title, trainings),
+                route = "recap/${p.name}/${ended.start}",
+            )
+        }
+    }
+
     companion object {
         private const val WORK = "reminders"
         const val CHANNEL = "reminders"
@@ -77,7 +113,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         /** Täglich zur eingestellten Uhrzeit (UPDATE = Uhrzeit-Änderungen werden übernommen). */
         fun schedule(ctx: Context, s: AppSettings) {
             val wm = WorkManager.getInstance(ctx)
-            if (!s.on(Feature.REMINDERS)) { wm.cancelUniqueWork(WORK); return }
+            if (!s.on(Feature.REMINDERS) && !s.on(Feature.RECAP_NOTIFY)) { wm.cancelUniqueWork(WORK); return }
             val hour = s.level(Level.REMINDER_HOUR)
             val nowDt = LocalDateTime.now()
             var next = nowDt.toLocalDate().atTime(hour, 0)
@@ -88,9 +124,12 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
-        private fun notify(ctx: Context, id: Int, title: String, text: String) {
+        private fun notify(ctx: Context, id: Int, title: String, text: String, route: String? = null) {
             val open = PendingIntent.getActivity(
-                ctx, id, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                ctx, id,
+                Intent(ctx, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .apply { route?.let { putExtra(RecapLink.EXTRA, it) } },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val n = NotificationCompat.Builder(ctx, CHANNEL)

@@ -5,14 +5,17 @@ Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „I
 
 ## [2.7] – 2026-12-26
 ### Neu
-- Rückblick: Im Fortschritt gibt es eine Karte „Rückblick“. Sie zeigt Folien für einen Monat, ein Quartal, ein Halbjahr oder ein Jahr: Trainings, Übungen, Sätze, Wiederholungen, bewegtes Gewicht, Trainingszeit, Lieblingstag, Muskelgruppe Nr. 1 und häufigste Übungen. Zeitraum und Blick in die Vergangenheit lassen sich umschalten. Teilen gibt den Text weiter.
-- Option „Rückblick anzeigen“ (Training), standardmäßig an.
+- Rückblick: Im Fortschritt gibt es eine Karte „Rückblick“. Sie zeigt Folien für einen Monat, ein Quartal, ein Halbjahr oder ein Jahr: Trainings, Übungen, Sätze, Wiederholungen, bewegtes Gewicht, Trainingszeit, Lieblingstag, Muskelgruppe Nr. 1 und häufigste Übungen. Zeitraum und Blick in die Vergangenheit lassen sich umschalten. Teilen erstellt ein Bild (PNG) mit dem Rückblick.
+- Trainings werden mit dem Vorzeitraum verglichen.
+- Gewicht wird mit einem Vergleich verglichen: Tiere, Gegenstände und Fahrzeuge (z. B. Hunde, Klaviere, Busse, Wale), ab 2 Stück.
+- Rückblick-Benachrichtigung: Am Ende eines Monats, Quartals, Halbjahrs oder Jahres meldet die App, dass der Rückblick bereit ist. Antippen öffnet ihn. Höchstens 7 Tage nach Ende, nur einmal.
+- Option „Rückblick anzeigen“ und „Rückblick-Benachrichtigung“ (Training), standardmäßig an.
 
 ### Geändert
 - Optionen-Hauptseite in Gruppen gegliedert: Allgemein (inkl. Health Connect), Training (inkl. Archiv), Daten, Info.
 
 ### Intern
-- Neue Berechnung `domain/Recap.kt` (ohne Android-Abhängigkeit) und Screen `feature/recap/RecapScreen.kt`. Keine Datenbankänderung.
+- Neue Berechnung `domain/Recap.kt` (ohne Android-Abhängigkeit), Screen `feature/recap/RecapScreen.kt`, Bildausgabe `RecapImage.kt`, Deep-Link `RecapLink.kt`. Erinnerungs-Job prüft Rückblicke (SharedPreferences `recap_notify`). Keine Datenbankänderung.
 
 ## [2.6] – 2026-12-14
 ### Neu

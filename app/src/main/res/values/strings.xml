@@ -610,4 +610,22 @@
     <string name="recap_quarter">Q%1$d %2$d</string>
     <string name="recap_half">H%1$d %2$d</string>
     <string name="recap_share_text">My recap %1$s: %2$d workouts, %3$d sets, %4$s kg moved. Made with Fitnesscoach.</string>
+    <string name="recap_previous">Previous period: %1$d</string>
+    <string name="recap_delta">%1$+d compared to the previous period</string>
+    <string name="recap_footer">Made with Fitnesscoach</string>
+    <string name="cmp_dog">That is about %1$d dogs</string>
+    <string name="cmp_suitcase">That is about %1$d full suitcases</string>
+    <string name="cmp_bike">That is about %1$d bikes</string>
+    <string name="cmp_piano">That is about %1$d pianos</string>
+    <string name="cmp_horse">That is about %1$d horses</string>
+    <string name="cmp_car">That is about %1$d cars</string>
+    <string name="cmp_bus">That is about %1$d buses</string>
+    <string name="cmp_truck">That is about %1$d trucks</string>
+    <string name="cmp_elephant">That is about %1$d elephants</string>
+    <string name="cmp_plane">That is about %1$d planes</string>
+    <string name="cmp_whale">That is about %1$d whales</string>
+    <string name="rem_recap_title">Your recap is ready</string>
+    <string name="rem_recap_text">%1$s: %2$d workouts. Take a look.</string>
+    <string name="f_recap_notify">Recap notification</string>
+    <string name="f_recap_notify_desc">Tells you at the end of a month, quarter, half-year or year that your recap is ready.</string>
 </resources>

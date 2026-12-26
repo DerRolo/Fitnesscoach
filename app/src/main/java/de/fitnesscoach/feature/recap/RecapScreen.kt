@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +21,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DirectionsBike
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Luggage
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Sailing
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,10 +39,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,19 +63,21 @@ import de.fitnesscoach.core.designsystem.MuscleMap
 import de.fitnesscoach.core.designsystem.PrimaryButton
 import de.fitnesscoach.core.designsystem.SegmentTabs
 import de.fitnesscoach.core.settings.Feature
+import de.fitnesscoach.data.exercisedb.ExerciseCatalog
+import de.fitnesscoach.domain.Comparison
 import de.fitnesscoach.domain.Recap
 import de.fitnesscoach.domain.RecapPeriod
-import de.fitnesscoach.domain.RecapRange
 import de.fitnesscoach.domain.RecapResult
 import de.fitnesscoach.domain.RecapSession
 import de.fitnesscoach.domain.RecapSet
 import de.fitnesscoach.feature.nav.LocalContainer
 import de.fitnesscoach.feature.nav.LocalSettings
-import de.fitnesscoach.data.exercisedb.ExerciseCatalog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -79,32 +93,32 @@ fun RecapScreen(nav: NavHostController, periodKey: String, anchorIso: String) {
     val lang = settings.language
     val locale = if (lang == "de") Locale.GERMANY else Locale.US
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var period by remember { mutableStateOf(RecapPeriod.valueOf(periodKey)) }
     var range by remember { mutableStateOf(Recap.range(period, LocalDate.parse(anchorIso))) }
 
     val sessions by container.repo.dao.finishedSessions().collectAsStateWithLifecycle(initialValue = emptyList())
     val sets by container.repo.dao.statSets().collectAsStateWithLifecycle(initialValue = emptyList())
-    val result = remember(range, sessions, sets, lang) {
-        Recap.compute(
-            range = range,
-            sessions = sessions.map { RecapSession(it.id, it.startedAt, it.activeMillis) },
-            sets = sets
-                .filter { settings.on(Feature.COMEBACK_IN_STATS) || it.comeback == 0 }
-                .map { RecapSet(it.sessionId, it.startedAt, it.exerciseId, it.reps, it.weightKg) },
-            muscles = { id -> container.catalog.get(id)?.let { it.primary to it.secondary } ?: (emptyList<String>() to emptyList()) },
-        )
+    val inputSessions = remember(sessions) { sessions.map { RecapSession(it.id, it.startedAt, it.activeMillis) } }
+    val inputSets = remember(sets, settings) {
+        sets.filter { settings.on(Feature.COMEBACK_IN_STATS) || it.comeback == 0 }
+            .map { RecapSet(it.sessionId, it.startedAt, it.exerciseId, it.reps, it.weightKg) }
+    }
+    val catalog = container.catalog
+    val muscles: (String) -> Pair<List<String>, List<String>> = { id ->
+        catalog.get(id)?.let { it.primary to it.secondary } ?: (emptyList<String>() to emptyList())
+    }
+    val result = remember(range, inputSessions, inputSets) { Recap.compute(range, inputSessions, inputSets, muscles) }
+    val previous = remember(range, inputSessions, inputSets) {
+        Recap.compute(Recap.shift(period, range, -1), inputSessions, inputSets, muscles)
     }
 
     val pages = if (result.isEmpty) 1 else 7
     val pagerState = rememberPagerState(pageCount = { pages })
     LaunchedEffect(range) { pagerState.scrollToPage(0) }
 
-    val title = periodTitle(period, range, locale)
-    val shareText = stringResource(
-        R.string.recap_share_text, title, result.trainings, result.sets,
-        NumberFormat.getIntegerInstance(locale).format(result.kg.toLong()),
-    )
+    val title = recapTitle(context, period, range, lang)
 
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -126,38 +140,67 @@ fun RecapScreen(nav: NavHostController, periodKey: String, anchorIso: String) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                when {
-                    page == 0 -> IntroSlide(
+                when (page) {
+                    0 -> IntroSlide(
                         title = title,
                         period = period,
                         empty = result.isEmpty,
                         onPeriod = { p -> period = p; range = Recap.range(p, range.start) },
                         onShift = { dir -> range = Recap.shift(period, range, dir) },
                     )
-                    page == 1 -> BigNumberSlide(
-                        label1 = stringResource(R.string.recap_done),
-                        number = fmt(result.trainings.toLong(), locale),
-                        label2 = stringResource(R.string.recap_trainings),
-                    )
-                    page == 2 -> ThreeNumbersSlide(result, locale)
-                    page == 3 -> WeightSlide(result, locale)
-                    page == 4 -> TimeSlide(result, locale)
-                    page == 5 -> MuscleSlide(result)
-                    page == 6 -> TopExercisesSlide(result, container.catalog, lang)
+                    1 -> TrainingsSlide(result, previous, locale)
+                    2 -> ThreeNumbersSlide(result, locale)
+                    3 -> WeightSlide(result, locale)
+                    4 -> TimeSlide(result, locale)
+                    5 -> MuscleSlide(result)
+                    6 -> TopExercisesSlide(result, catalog, lang)
                 }
             }
         }
 
         if (!result.isEmpty) {
+            val card = buildCard(title, result, catalog, lang, locale)
             PrimaryButton(stringResource(R.string.share), Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), icon = Icons.Filled.Share) {
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, shareText)
+                scope.launch {
+                    val uri = withContext(Dispatchers.IO) { runCatching { RecapImage.save(context, card) }.getOrNull() }
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        putExtra(Intent.EXTRA_TEXT, card.lines.joinToString("\n").ifBlank { card.title })
+                        if (uri != null) {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        } else {
+                            type = "text/plain"
+                        }
+                    }
+                    context.startActivity(Intent.createChooser(intent, null))
                 }
-                context.startActivity(Intent.createChooser(intent, null))
             }
         }
     }
+}
+
+/** Inhalt der Teilen-Karte aus den Zahlen des Zeitraums. */
+@Composable
+private fun buildCard(title: String, r: RecapResult, catalog: ExerciseCatalog, lang: String, locale: Locale): RecapCard {
+    val nf = NumberFormat.getIntegerInstance(locale)
+    val lines = mutableListOf<String>()
+    r.muscles.firstOrNull()?.let { lines += stringResource(R.string.recap_top_muscle) + " " + Labels.muscle(it.first) }
+    r.topExercises.forEach { (id, count) ->
+        lines += (catalog.get(id)?.name(lang) ?: id) + " · " + stringResource(R.string.recap_times, count)
+    }
+    Comparison.best(r.kg)?.let { (cmp, n) -> lines += comparisonText(cmp, n) }
+    return RecapCard(
+        title = title,
+        stats = listOf(
+            nf.format(r.trainings.toLong()) to stringResource(R.string.recap_trainings),
+            nf.format(r.sets.toLong()) to stringResource(R.string.recap_sets),
+            nf.format(r.reps) to stringResource(R.string.recap_reps),
+            nf.format(r.kg.toLong()) + " " + stringResource(R.string.unit_kg) to stringResource(R.string.recap_moved),
+        ),
+        lines = lines,
+        footer = stringResource(R.string.recap_footer),
+    )
 }
 
 @Composable
@@ -190,12 +233,19 @@ private fun IntroSlide(
 }
 
 @Composable
-private fun BigNumberSlide(label1: String, number: String, label2: String) {
+private fun TrainingsSlide(r: RecapResult, previous: RecapResult, locale: Locale) {
     val c = Fc.colors
-    Text(label1, color = c.textDim, fontSize = 22.sp, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.recap_done), color = c.textDim, fontSize = 22.sp)
     Spacer(Modifier.height(16.dp))
-    Text(number, color = c.text, fontWeight = FontWeight.Black, fontSize = 88.sp, textAlign = TextAlign.Center)
-    Text(label2, color = c.textDim, fontSize = 26.sp, textAlign = TextAlign.Center)
+    Text(fmt(r.trainings.toLong(), locale), color = c.text, fontWeight = FontWeight.Black, fontSize = 88.sp, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.recap_trainings), color = c.textDim, fontSize = 26.sp)
+    Spacer(Modifier.height(24.dp))
+    Text(stringResource(R.string.recap_previous, previous.trainings), color = c.textDim, fontSize = 18.sp)
+    val delta = r.trainings - previous.trainings
+    Text(
+        stringResource(R.string.recap_delta, delta),
+        color = if (delta >= 0) c.accent else c.danger, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+    )
 }
 
 @Composable
@@ -216,9 +266,11 @@ private fun WeightSlide(r: RecapResult, locale: Locale) {
     Text(fmt(r.kg.toLong(), locale), color = c.text, fontWeight = FontWeight.Black, fontSize = 60.sp, textAlign = TextAlign.Center)
     Text(stringResource(R.string.unit_kg), color = c.textDim, fontSize = 22.sp)
     Spacer(Modifier.height(28.dp))
-    Text(stringResource(R.string.recap_about), color = c.textDim, fontSize = 18.sp, textAlign = TextAlign.Center)
-    Text(fmt(r.elephants.toLong(), locale), color = c.accent, fontWeight = FontWeight.Black, fontSize = 60.sp)
-    Text(stringResource(R.string.recap_elephants), color = c.textDim, fontSize = 22.sp)
+    Comparison.best(r.kg)?.let { (cmp, n) ->
+        Text(stringResource(R.string.recap_about), color = c.textDim, fontSize = 18.sp, textAlign = TextAlign.Center)
+        Icon(comparisonIcon(cmp), null, tint = c.accent, modifier = Modifier.padding(vertical = 8.dp).height(56.dp))
+        Text(comparisonText(cmp, n), color = c.accent, fontWeight = FontWeight.Black, fontSize = 34.sp, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
@@ -282,19 +334,39 @@ private fun TopExercisesSlide(r: RecapResult, catalog: ExerciseCatalog, lang: St
 }
 
 @Composable
-private fun StatLine(number: String, label: String, color: androidx.compose.ui.graphics.Color) {
+private fun StatLine(number: String, label: String, color: Color) {
     val c = Fc.colors
     Text(number, color = color, fontWeight = FontWeight.Black, fontSize = 56.sp)
     Text(label, color = c.textDim, fontSize = 20.sp)
     Spacer(Modifier.height(16.dp))
 }
 
-private fun fmt(n: Long, locale: Locale): String = NumberFormat.getIntegerInstance(locale).format(n)
-
+/** „3 Blauwale“, „19 Hunde“ … passend zum Objekt. */
 @Composable
-private fun periodTitle(period: RecapPeriod, r: RecapRange, locale: Locale): String = when (period) {
-    RecapPeriod.MONTH -> r.start.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
-    RecapPeriod.QUARTER -> stringResource(R.string.recap_quarter, (r.start.monthValue - 1) / 3 + 1, r.start.year)
-    RecapPeriod.HALF -> stringResource(R.string.recap_half, (r.start.monthValue - 1) / 6 + 1, r.start.year)
-    RecapPeriod.YEAR -> r.start.year.toString()
+private fun comparisonText(cmp: Comparison, n: Int): String = when (cmp) {
+    Comparison.DOG -> stringResource(R.string.cmp_dog, n)
+    Comparison.SUITCASE -> stringResource(R.string.cmp_suitcase, n)
+    Comparison.BIKE -> stringResource(R.string.cmp_bike, n)
+    Comparison.PIANO -> stringResource(R.string.cmp_piano, n)
+    Comparison.HORSE -> stringResource(R.string.cmp_horse, n)
+    Comparison.CAR -> stringResource(R.string.cmp_car, n)
+    Comparison.BUS -> stringResource(R.string.cmp_bus, n)
+    Comparison.TRUCK -> stringResource(R.string.cmp_truck, n)
+    Comparison.ELEPHANT -> stringResource(R.string.cmp_elephant, n)
+    Comparison.PLANE -> stringResource(R.string.cmp_plane, n)
+    Comparison.WHALE -> stringResource(R.string.cmp_whale, n)
 }
+
+private fun comparisonIcon(cmp: Comparison): ImageVector = when (cmp) {
+    Comparison.DOG, Comparison.HORSE, Comparison.ELEPHANT -> Icons.Filled.Pets
+    Comparison.SUITCASE -> Icons.Filled.Luggage
+    Comparison.BIKE -> Icons.Filled.DirectionsBike
+    Comparison.PIANO -> Icons.Filled.MusicNote
+    Comparison.CAR -> Icons.Filled.DirectionsCar
+    Comparison.BUS -> Icons.Filled.DirectionsBus
+    Comparison.TRUCK -> Icons.Filled.LocalShipping
+    Comparison.PLANE -> Icons.Filled.Flight
+    Comparison.WHALE -> Icons.Filled.Sailing
+}
+
+private fun fmt(n: Long, locale: Locale): String = NumberFormat.getIntegerInstance(locale).format(n)

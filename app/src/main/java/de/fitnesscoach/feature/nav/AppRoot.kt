@@ -18,6 +18,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -81,6 +83,13 @@ object Routes {
 fun AppRoot(container: AppContainer, settings: AppSettings) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
+    val pendingRecap by de.fitnesscoach.feature.recap.RecapLink.pending.collectAsState()
+    LaunchedEffect(pendingRecap) {
+        pendingRecap?.let { route ->
+            nav.navigate(route)
+            de.fitnesscoach.feature.recap.RecapLink.clear()
+        }
+    }
     CompositionLocalProvider(
         LocalContainer provides container, LocalSettings provides settings, LocalSnackbar provides snackbar,
         de.fitnesscoach.core.designsystem.LocalPhotoImages provides settings.on(de.fitnesscoach.core.settings.Feature.PHOTO_IMAGES),
