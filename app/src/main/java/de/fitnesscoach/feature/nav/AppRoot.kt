@@ -126,6 +126,9 @@ fun AppRoot(container: AppContainer, settings: AppSettings) {
                 composable(Routes.CHANGELOG) { ChangelogScreen(nav) }
                 composable(Routes.HEALTH) { de.fitnesscoach.feature.health.HealthScreen(nav) }
                 composable(Routes.ARCHIVE) { de.fitnesscoach.feature.home.ArchiveScreen(nav) }
+                composable("recap/{period}/{anchor}") { e ->
+                    de.fitnesscoach.feature.recap.RecapScreen(nav, e.arguments?.getString("period").orEmpty(), e.arguments?.getString("anchor").orEmpty())
+                }
                 composable("settings/{section}") { e -> de.fitnesscoach.feature.settings.SettingsSectionScreen(nav, e.arguments?.getString("section").orEmpty()) }
             }
             UpdateGate()

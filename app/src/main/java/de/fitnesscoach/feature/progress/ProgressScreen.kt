@@ -258,6 +258,19 @@ private fun OverviewContent(nav: NavHostController, modifier: Modifier) {
                 Text(stringResource(R.string.streak_weeks, streak.weeks), color = c.text, fontSize = 18.sp)
             }
         }
+        if (settings.on(Feature.RECAPS)) item {
+            FcCard(Modifier.fillMaxWidth(), onClick = { nav.navigate("recap/MONTH/${LocalDate.now()}") }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.EmojiEvents, null, tint = c.accent)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.recap_title), color = c.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(stringResource(R.string.recap_sub), color = c.textDim, fontSize = 14.sp)
+                    }
+                    Icon(androidx.compose.material.icons.Icons.Filled.ChevronRight, null, tint = c.textDim)
+                }
+            }
+        }
         item { SectionTitle(stringResource(R.string.trainings_per_week_chart)) }
         item { FcCard(Modifier.fillMaxWidth()) { BarChart(trainingsPerWeek, labels) } }
         item { SectionTitle(stringResource(R.string.volume_per_week_chart)) }

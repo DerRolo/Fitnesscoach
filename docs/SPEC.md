@@ -228,6 +228,7 @@ Knopf **„Weiter“** → Speichern, Backup, Sync (Sync-Punkt dreht sich) → z
 - Rekord-Punkte als 🏆 markiert. Wiedereinstiegs-Trainings je nach Option ausgeblendet/grau.
 - **Übersicht:** Streak, Trainings pro Woche (Balken), Volumen pro Woche, **Muskel-Belastung** (7.3), **Ziele** (7.4), **Studio-Statistik** (je Studio: Trainings gesamt/30 Tage, Ø Dauer, meist genutzter Wochentag + Tageszeit, Ø Puls), **CSV-Export** aller Sätze (13.4).
 - **Historie:** Liste aller Trainings (Monats-Scrollbar). Tippen → Detail, im Aktionsmenü **Bearbeiten** (Sätze nachträglich korrigieren) und Löschen.
+- **Rückblick (2.7):** Karte oben im Fortschritt → Folien für Monat, Quartal, Halbjahr oder Jahr (wählbar, Pfeile wechseln den Zeitraum). Inhalt: Trainings, Übungen, Sätze, Wiederholungen, bewegtes Gewicht (Elefanten-Vergleich, ca. 5 t je Elefant), Trainingszeit und Wochentage, Muskelgruppe Nr. 1, häufigste Übungen. „Teilen“ gibt einen Text weiter. Option „Rückblick anzeigen“ (Training, an). Wiedereinstiegs-Sätze folgen derselben Einstellung wie die Statistik (Option für Wiedereinstieg-Trainings).
 - **Training als Datei (2.2):** Auf der Trainings-Zusammenfassung „Training als Datei speichern“ → TCX-Datei mit Startzeit, Dauer, Ø- und Max-Puls sowie dem Plannamen. Zum manuellen Hochladen in Strava oder Garmin Connect gedacht. Einzelne Sätze stehen nicht drin. Kein automatischer Upload, keine Weitergabe an Dritte.
 - **Körper** mit Unter-Reitern **Gewicht · Maße · Schritte** (Schritte nur mit Health-Connect-Freigabe, 13.3).
 - **Körpergewicht:** Karte mit „Aktuelles Gewicht“, optional **Zielgewicht** (gestrichelte Linie im Plot), Knopf „Aktualisieren“ (Eintrag Datum + kg; Komma/Punkt). Plot mit Auswahl Tageswerte/Wochenmittel und Zeitraum.
@@ -255,7 +256,8 @@ Knopf **„Weiter“** → Speichern, Backup, Sync (Sync-Punkt dreht sich) → z
 ## 8. Reiter „Optionen“
 
 **Aufbau (2.0):** Die Hauptseite ist eine kurze Liste großer Zeilen mit Icon → je eine Unterseite:
-Allgemein (Sprache, Darstellung, Hintergrund) · Training · Pause & Ton · Vorschläge & Erinnerungen · **Health Connect** · Daten & Sync (GitHub, Sicherungen, Übungsbilder) · Archiv · Updates & Info (Updates, Changelog, Version).
+**Gruppen (2.7):** Allgemein (Sprache, Darstellung, Hintergrund, **Health Connect**) · Training (Training, Pause & Ton, Vorschläge & Erinnerungen, Archiv) · Daten (Daten & Sync, GitHub, Sicherungen, Übungsbilder) · Info (Updates, Changelog, Version).
+Unterseiten: allgemein (Sprache, Darstellung, Hintergrund) · Training · Pause & Ton · Vorschläge & Erinnerungen · **Health Connect** · Daten & Sync (GitHub, Sicherungen, Übungsbilder) · Archiv · Updates & Info (Updates, Changelog, Version).
 Schalter und Regler der Unterseiten werden aus der Feature-Registry erzeugt (AI_RULES §5). Gruppen:
 
 | Gruppe | Option | Default |
