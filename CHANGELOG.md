@@ -3,6 +3,10 @@
 Format: neueste Version oben. Versionen: 1.0, 1.1, … 1.9, 2.0, …
 Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „Intern“.
 
+## [2.9] – 2026-12-26
+### Neu
+- Plan-Vorschau: Übungen lassen sich vor dem Speichern anpassen. Griff gedrückt halten und ziehen = Reihenfolge ändern. ⋯ = Übung tauschen oder entfernen. „Übung hinzufügen“ ergänzt eine Übung. Beim Tauschen werden nur passende Muskelgruppen und die Ausrüstung angeboten.
+
 ## [2.8] – 2026-12-26
 ### Behoben
 - Update scheiterte auf Xiaomi/HyperOS weiter mit „INSTALL_FAILED_ABORTED: Permission denied“. Die App öffnet die APK jetzt direkt im normalen Android-Installer (wie die Musikplayer-App), statt eine eigene Installation zu starten.
