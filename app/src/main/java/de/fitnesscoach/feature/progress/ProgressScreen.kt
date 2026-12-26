@@ -16,7 +16,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -261,13 +263,13 @@ private fun OverviewContent(nav: NavHostController, modifier: Modifier) {
         if (settings.on(Feature.RECAPS)) item {
             FcCard(Modifier.fillMaxWidth(), onClick = { nav.navigate("recap/MONTH/${LocalDate.now()}") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.EmojiEvents, null, tint = c.accent)
+                    Icon(Icons.Filled.EmojiEvents, null, tint = c.accent)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.recap_title), color = c.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(stringResource(R.string.recap_sub), color = c.textDim, fontSize = 14.sp)
                     }
-                    Icon(androidx.compose.material.icons.Icons.Filled.ChevronRight, null, tint = c.textDim)
+                    Icon(Icons.Filled.ChevronRight, null, tint = c.textDim)
                 }
             }
         }
