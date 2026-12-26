@@ -119,7 +119,6 @@ fun UpdateGate() {
                 if (!container.updates.canInstall()) {
                     container.updates.openInstallPermissionSettings()
                 } else {
-                    val retry = failure != null // zweiter Versuch → System-Installer statt Session
                     progress = 0f; error = false; UpdateState.result.value = null
                     scope.launch {
                         val apk = container.updates.download(info) { p -> progress = p }
@@ -130,14 +129,9 @@ fun UpdateGate() {
                             UpdateManager.Precheck.NOT_NEWER -> UpdateState.result.value = InstallResult.NOT_NEWER to ""
                             UpdateManager.Precheck.INVALID -> error = true
                             UpdateManager.Precheck.OK -> {
-                                if (retry) {
-                                    runCatching { container.updates.installWithSystemInstaller(apk) }
-                                        .onFailure { e -> UpdateState.result.value = InstallResult.FAILED to (e.message ?: "") }
-                                    return@launch
-                                }
-                                installing = true
-                                runCatching { container.updates.install(apk) }
-                                    .onFailure { e -> installing = false; UpdateState.result.value = InstallResult.FAILED to (e.message ?: "") }
+                                // wie die Musikplayer-App: der normale Android-Installer (kein PackageInstaller-Session)
+                                runCatching { container.updates.installWithSystemInstaller(apk) }
+                                    .onFailure { e -> UpdateState.result.value = InstallResult.FAILED to (e.message ?: "") }
                             }
                         }
                     }

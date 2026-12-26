@@ -5,7 +5,7 @@ Jede Version: Abschnitt „Neu“, „Geändert“, „Behoben“, optional „I
 
 ## [2.8] – 2026-12-26
 ### Behoben
-- Update scheiterte auf Xiaomi/HyperOS weiter mit „INSTALL_FAILED_ABORTED: Permission denied“. Die Installation fragt jetzt immer per Android-Dialog nach. Die stille Installation, die Xiaomi blockiert, entfällt.
+- Update scheiterte auf Xiaomi/HyperOS weiter mit „INSTALL_FAILED_ABORTED: Permission denied“. Die App öffnet die APK jetzt direkt im normalen Android-Installer (wie die Musikplayer-App), statt eine eigene Installation zu starten.
 
 ## [2.7] – 2026-12-26
 ### Neu
