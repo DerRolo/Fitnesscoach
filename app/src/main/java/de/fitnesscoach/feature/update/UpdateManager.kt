@@ -119,13 +119,14 @@ class UpdateManager(private val context: Context, private val http: OkHttpClient
     /** Seite mit allen Versionen (für die einmalige Neuinstallation). */
     val releasesUrl: String get() = "https://github.com/${BuildConfig.UPDATE_REPO}/releases/latest"
 
-    /** Installation per PackageInstaller – so wenig Klicks wie Android erlaubt. Android beendet die App dabei selbst. */
+    /**
+     * Installation per PackageInstaller. Absichtlich **ohne** USER_ACTION_NOT_REQUIRED: Eine stille Installation
+     * blockiert Xiaomi/HyperOS mit „INSTALL_FAILED_ABORTED: Permission denied“. Mit Bestätigung durch den Nutzer
+     * (Android zeigt den Dialog, InstallResultReceiver startet ihn) klappt es auf allen Geräten.
+     */
     fun install(apk: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-        }
         val sessionId = installer.createSession(params)
         installer.openSession(sessionId).use { session ->
             session.openWrite("fitnesscoach.apk", 0, apk.length()).use { out ->
